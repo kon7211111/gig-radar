@@ -593,10 +593,12 @@ function fillVenues(){
 }
 
 function fontOf(name){let x=0;for(const ch of name)x=(x*31+ch.codePointAt(0))>>>0;return "f"+(x%5)}
+let lastCount={fol:0,sim:0};
 const MON3=["JAN.","FEB.","MAR.","APR.","MAY","JUN.","JUL.","AUG.","SEP.","OCT.","NOV.","DEC."];
 function render(){
   const list=upcoming();
-  const hits=list.map(s=>{const by=matchOf(s);if(by)return{s,by,sim:false};const sb=simOf(s);return sb?{s,by:sb,sim:true}:null}).filter(Boolean);
+  const hits=list.map(s=>{const by=matchOf(s);if(by)return{s,by,sim:false};const sb=simOf(s);return sb?{s,by:sb,sim:true}:null}).filter(Boolean).sort((a,b)=>a.sim-b.sim);
+  lastCount={fol:hits.filter(x=>!x.sim).length,sim:hits.filter(x=>x.sim).length};
   $("hitN").textContent=hits.length;
   $("hitTxt").textContent=artists.length?"場命中：你追蹤的藝人，或 Last.fm 判定和他們很像的藝人":"打開上方 Spotify 開關，或手動輸入藝人";
   $("stubs").innerHTML=hits.length?hits.map(({s,by,sim})=>{const[,mm,dd]=s.d.split("-");const q=encodeURIComponent(s.a+" "+s.vk+" 門票");const L=dayLabel(s);return `<article class="tk"><div class="tday"><span class="tm">${MON3[Number(mm)-1]}</span><span class="td">${Number(dd)}</span><span class="tw">週${L.w}</span></div><div class="tinfo"><div class="tfrom">來自 ${esc(s.r.join("・"))}</div><div class="tname">${esc(s.a)}</div><div class="tvenue">${esc(s.vk)}・${esc(s.c)}${s.e?`・至 ${esc(s.e.replace("-","/"))}`:""}${s.t?`・${esc(s.t)}`:""}</div><div class="twhy">${sim?"像你追蹤的 ":"你追蹤 "}${esc(by)}</div></div><a class="carrow" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener" aria-label="查 ${esc(s.a)} 的票券資訊">↗</a></article>`}).join(""):`<div class="sempty">${artists.length?"目前清單裡沒有你追蹤的藝人來台。":"打開上方 Spotify 開關，或手動輸入藝人。"}</div>`;
@@ -636,7 +638,10 @@ const CFG={
   lastfm:"b401af3a92ee216456f2e637bc0a2686",
   redirect:location.hostname==="kon7211111.github.io"?"https://kon7211111.github.io/gig-radar/":location.origin+location.pathname
 };
-const SIMK="gig-radar-similar";
+const SIMK="gig-radar-similar-v2";
+const SIM_MIN=0.5,SIM_TOP=30;
+const EVENT_RE=/vol\.|派對|跨年|音樂祭|祭|fest|nye|night|anniversary|presents|pres\.|meets|invites|頒獎|《|：|×|股東大會|聖誕|趴|站$|rave|dojo|music vision|唱一晚|no pants|找朋友/i;
+try{localStorage.removeItem("gig-radar-similar")}catch(e){}
 let SIM={};try{SIM=JSON.parse(localStorage.getItem(SIMK)||"{}")}catch(e){SIM={}}
 const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const rand=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
@@ -646,6 +651,7 @@ function performers(){
   const map=new Map();
   for(const s of upcoming()){
     if(SKIP.has(s.a))continue;
+    if(!s.lu.length&&EVENT_RE.test(s.a))continue;
     const items=s.lu.length?s.lu.map(n=>({label:n,q:n,c:[norm(n)]})):[{label:s.a,q:s.a.replace(/[（）()《》]/g," ").trim(),c:[s.a,...s.al].map(norm)}];
     for(const it of items){if(!map.has(it.c[0]))map.set(it.c[0],it)}
   }
@@ -694,7 +700,7 @@ async function finishLogin(code,state){
   }catch(e){setSw(spNames.length>0);st.className="status err";st.textContent=e.message}
   b.classList.remove("busy");
 }
-async function findSimilar(){
+async function findSimilar(quiet){
   const st=$("spStatus");
   if(!artists.length)return;
   const list=performers(),WEEK=7*864e5;let done=0,fails=0;
@@ -704,26 +710,26 @@ async function findSimilar(){
     if(!names){
       try{
         const u=new URL("https://ws.audioscrobbler.com/2.0/");
-        u.search=new URLSearchParams({method:"artist.getsimilar",artist:it.q,autocorrect:"1",limit:"100",api_key:CFG.lastfm,format:"json"});
+        u.search=new URLSearchParams({method:"artist.getsimilar",artist:it.q,autocorrect:"1",limit:String(SIM_TOP),api_key:CFG.lastfm,format:"json"});
         const r=await fetch(u);const j=await r.json();
-        names=(j.similarartists&&j.similarartists.artist||[]).map(a=>a.name);
+        names=(j.similarartists&&j.similarartists.artist||[]).map(a=>[a.name,Number(a.match)||0]).filter(x=>x[1]>=SIM_MIN);
         SIM[key]={t:Date.now(),n:names};
       }catch(e){fails++;names=[]}
     }
-    done++;if(done%10===0||done===list.length)st.textContent=`Last.fm 相似藝人比對 ${done}/${list.length}`;
+    done++;if(!quiet&&(done%10===0||done===list.length))st.textContent=`Last.fm 相似藝人比對 ${done}/${list.length}`;
   }
   for(let i=0;i<list.length;i+=4){await Promise.all(list.slice(i,i+4).map(one));await sleep(250)}
   try{localStorage.setItem(SIMK,JSON.stringify(SIM))}catch(e){}
   render();
-  const n=Number($("hitN").textContent)||0;
-  st.className="status";st.textContent=`完成：命中 ${n} 場（含 Last.fm 相似藝人）。`+(fails?`${fails} 組查詢失敗。`:"");
+  if(!quiet){st.className="status";st.textContent=`完成：你追蹤的 ${lastCount.fol} 場＋風格相近的 ${lastCount.sim} 場。`+(fails?`${fails} 組查詢失敗。`:"")}
 }
 function simOf(show){
   if(!artists.length)return null;
   const mine=new Map(artists.map(a=>[norm(a),a]));
   const keys=show.lu.length?show.lu.map(norm):[norm(show.a)];
-  for(const k of keys){const e=SIM[k];if(!e)continue;for(const n of e.n){const m=mine.get(norm(n));if(m)return m}}
-  return null;
+  let best=null;
+  for(const k of keys){const e=SIM[k];if(!e)continue;for(const [n,sc] of e.n){const m=mine.get(norm(n));if(m&&(!best||sc>best.sc))best={m,sc}}}
+  return best&&best.m;
 }
 $("spBtn").addEventListener("click",()=>{
   const st=$("spStatus"),b=$("spBtn");st.className="status";
@@ -733,7 +739,8 @@ $("spBtn").addEventListener("click",()=>{
 });
 {const q=new URLSearchParams(location.search);
  if(q.has("error")){history.replaceState(null,"",location.pathname);$("spStatus").className="status err";$("spStatus").textContent="Spotify 沒有授權："+q.get("error")}
- else if(q.has("code"))finishLogin(q.get("code"),q.get("state"));}
+ else if(q.has("code"))finishLogin(q.get("code"),q.get("state"));
+ else if(artists.length)findSimilar(true);}
 const MK="gig-radar-mode";const modeBtn=$("modeBtn");const markImg=document.querySelector(".ghero .mark");
 function setMode(m){const light=m==="light";document.documentElement.classList.toggle("light",light);modeBtn.textContent=light?"DARK":"LIGHT";modeBtn.setAttribute("aria-label",light?"切換成黑底":"切換成白底");if(markImg)markImg.src=light?"wordmark-light.webp":"wordmark.webp";try{localStorage.setItem(MK,light?"light":"dark")}catch(e){}}
 let mode0="dark";try{mode0=localStorage.getItem(MK)||"dark"}catch(e){}
