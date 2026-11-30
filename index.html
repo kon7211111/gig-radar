@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>來台演出雷達</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Instrument+Serif:ital@0;1&family=Inter:ital,wght@0,300..700;1,300..700&family=Rubik+Dirt&family=UnifrakturMaguntia&family=Archivo:wdth,wght@100..125,200..800&family=Big+Shoulders+Display:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE: 印在演出傳單上的口吻，短、直接、像售票口
+   IDEA: 一面貼滿 riso 印刷演出傳單的 livehouse 牆，你的樂團會被螢光粉蓋章
+   PICTURE: 頂部的「命中」票根牆：每張符合你藝人的場次是一張撕線票根
+   COLOUR and TYPE: 紙白＋墨黑，riso 螢光粉 #ff3d9a 蓋章、riso 藍 #1f4fd6 輔助；Big Shoulders 做日期大字、Noto Sans TC 內文
+   LAYOUT: 標題列 → 我的藝人＋命中票根 → 全部場次依月份，日期懸掛左欄 */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ea,#151514);--paper:light-dark(#fffdf7,#1f1f1d);--ink:light-dark(#111,#f1eee6);--mute:light-dark(#5d5a52,#a7a39a);--line:light-dark(#d9d5c9,#34332f);--pink:#ff3d9a;--blue:light-dark(#1f4fd6,#7d9cff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:900 clamp(40px,7vw,76px)/.95 "Big Shoulders Display","Noto Sans TC",sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{display:block;font:900 clamp(26px,4vw,42px)/1.05 "Noto Sans TC",sans-serif}
+h2{font:900 clamp(24px,3vw,32px)/1.1 "Noto Sans TC",sans-serif;margin:0 0 14px}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:end;border-bottom:6px solid var(--ink);padding-bottom:24px}
+.lede{color:var(--mute);max-width:46ch;margin:12px 0 0}
+.count{font:900 clamp(72px,12vw,140px)/.85 "Big Shoulders Display",sans-serif;color:var(--pink);text-align:right}
+.count small{display:block;font:700 15px/1.4 "Noto Sans TC",sans-serif;color:var(--ink);margin-top:8px}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:28px}
+.panel{background:var(--paper);border:2px solid var(--ink);padding:18px}
+.panel h3{margin:0 0 8px;font-size:17px}
+.btn{font:700 16px "Noto Sans TC",sans-serif;min-height:44px;padding:10px 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;width:100%}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:wait}
+textarea{width:100%;min-height:130px;font:16px/1.5 "Noto Sans TC",sans-serif;padding:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.row .btn{flex:1 1 120px;width:auto}
+.status{font-size:14px;color:var(--mute);margin:8px 0 0;min-height:1.4em}
+.status.err{color:var(--pink);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-height:180px;overflow:auto}
+.chip{font-size:13px;padding:3px 9px;border:1.5px solid var(--line);border-radius:99px;white-space:nowrap}
+.chip.lis{opacity:.6;border-style:dashed}
+.chip.hit{border-color:var(--pink);color:var(--pink);font-weight:700}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.stubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.stub{position:relative;background:var(--paper);border:2px solid var(--ink);display:grid;grid-template-columns:86px minmax(0,1fr);overflow:hidden;animation:in .4s ease both}
+.stub .day{background:var(--pink);color:#111;padding:12px 8px;text-align:center;border-right:2px dashed var(--ink);font:900 15px/1 "Big Shoulders Display",sans-serif}
+.stub .day b{display:block;font-size:44px;line-height:.9;margin-top:4px}
+.stub .info{padding:12px 14px}
+.stub .who{font-weight:900;font-size:19px;line-height:1.2}
+.stub .where{font-size:14px;color:var(--mute);margin-top:4px}
+.stub .why{font-size:12px;color:var(--blue);margin-top:6px}
+.empty{border:2px dashed var(--line);padding:28px;text-align:center;color:var(--mute)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.stub{animation:none}}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.filters label{font-size:14px;font-weight:700}
+select,input[type=search]{font:16px "Noto Sans TC",sans-serif;min-height:44px;padding:8px 10px;border:2px solid var(--ink);background:var(--paper);color:var(--ink)}
+input[type=search]{flex:1 1 200px}
+.month{margin-top:30px}
+.month h3{font:900 30px/1 "Big Shoulders Display","Noto Sans TC",sans-serif;border-top:4px solid var(--ink);padding-top:8px;margin:0 0 6px}
+.show{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.show .d{font:900 30px/1 "Big Shoulders Display",sans-serif;white-space:nowrap}
+.show .d small{display:block;font:500 12px/1.4 "Noto Sans TC",sans-serif;color:var(--mute);margin-top:4px}
+.show .n{font-weight:700;font-size:17px}
+.show .m{font-size:14px;color:var(--mute)}
+.show.hit .n::after{content:"你的藝人";font-size:11px;font-weight:900;color:#111;background:var(--pink);padding:1px 6px;margin-left:8px;vertical-align:3px}
+.origin{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px;padding:12px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.olab{font-weight:900;font-size:16px;margin-right:6px}
+.seg{font:700 15px "Noto Sans TC",sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.seg.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.from{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:.02em;margin-bottom:2px}
+.links{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.links a{font-size:13px;font-weight:700;color:var(--ink);border:1.5px solid var(--ink);padding:5px 9px;text-decoration:none;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}
+.links a:hover{background:var(--ink);color:var(--bg)}
+.foot{font-size:13px;color:var(--mute);border-top:2px solid var(--ink);margin-top:40px;padding-top:14px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.count{text-align:left}.show{grid-template-columns:64px minmax(0,1fr)}.show .d{font-size:24px}.links{grid-column:2;justify-content:flex-start}}
+
+/* ---- GIG RADAR hero ---- */
+.hero{background:light-dark(#fff,#0b0b0b);color:light-dark(#0b0b0b,#f1f0ec);border-bottom:2px solid var(--ink)}
+.hero .wrap{padding-top:28px;padding-bottom:30px}
+.gnav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center}
+.gnav .brand{font:italic 500 15px "Bodoni Moda",serif;letter-spacing:.06em}
+.gnav .rule{height:1px;background:currentColor;opacity:.85}
+.gnav nav{display:flex;gap:12px;font:500 13px "Bodoni Moda",serif;letter-spacing:.12em}
+.gnav nav a{text-decoration:none;color:inherit}.gnav nav a:hover{color:var(--pink)}
+.ghero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center;margin-top:8px}
+.ghero .mark{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+:root[data-theme=dark] .ghero .mark{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ghero .mark{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
+.gconnect{max-width:420px}
+.gcrow{display:flex;align-items:center;gap:26px}
+.gconnect h2{margin:0;font:500 clamp(17px,1.6vw,22px)/1.3 "Bodoni Moda",serif;letter-spacing:.22em}
+.toggle{position:relative;width:104px;height:50px;border-radius:99px;border:0;padding:0;cursor:pointer;background:linear-gradient(180deg,#e4e4e0,#c9c9c4);box-shadow:inset 0 2px 5px rgba(0,0,0,.18),inset 0 -2px 3px rgba(255,255,255,.6);transition:background .35s ease,box-shadow .35s ease;flex:none}
+.toggle::after{content:"";position:absolute;top:6px;left:6px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e6e6e1 55%,#a9a9a4);box-shadow:0 3px 8px rgba(0,0,0,.3);transition:transform .45s cubic-bezier(.5,1.6,.4,1)}
+.toggle.on{background:linear-gradient(180deg,#eaff7a,#c6ff1a 55%,#93c400);box-shadow:inset 0 2px 4px rgba(255,255,255,.7),inset 0 -3px 6px rgba(0,0,0,.18),0 0 26px rgba(198,255,26,.55)}
+.toggle.on::after{transform:translateX(54px)}
+.toggle.busy{animation:glow .8s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:inset 0 2px 4px rgba(255,255,255,.7),0 0 8px rgba(198,255,26,.3)}to{box-shadow:inset 0 2px 4px rgba(255,255,255,.7),0 0 34px rgba(198,255,26,.9)}}
+@media(prefers-reduced-motion:reduce){.toggle,.toggle::after{transition:none}.toggle.busy{animation:none}}
+.toggle:focus-visible{outline:2px solid var(--pink);outline-offset:4px}
+.gnote{font:500 10.5px/1.75 "Bodoni Moda",serif;letter-spacing:.16em;text-transform:uppercase;margin:14px 0 0}
+.gconnect .status{margin:8px 0 0;font-size:13px}
+.gmanual{display:flex;gap:16px;align-items:end;margin-top:22px}
+.gmanual input{flex:1;font:italic 16px "Bodoni Moda","Noto Sans TC",serif;letter-spacing:.04em;border:0;border-bottom:1px solid currentColor;background:transparent;color:inherit;padding:6px 0;min-height:36px}
+.gmanual input::placeholder{color:inherit;opacity:.75}
+.gmanual input:focus-visible,.gbtn:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+.gbtn{font:500 11px "Bodoni Moda",serif;letter-spacing:.18em;text-transform:uppercase;padding:9px 18px;min-height:38px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.gbtn:hover{background:light-dark(#0b0b0b,#f1f0ec);color:light-dark(#fff,#0b0b0b)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pcount{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.pcount b{font:900 56px/.9 "Big Shoulders Display",sans-serif;color:var(--pink)}
+.pcount small{font-size:14px;font-weight:700}
+@media(max-width:860px){.ghero{grid-template-columns:minmax(0,1fr)}.gnav{grid-template-columns:auto 1fr}.gnav .rule{display:none}}
+
+/* ---- monochrome editorial: 70% white space & info, 20% experimental type, 10% material objects (header) ---- */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:dark;--bg:#000;--paper:#000;--ink:#f2f1ec;--mute:#8e8d87;--line:rgba(242,241,236,.22);--pink:#f2f1ec;--blue:#f2f1ec}
+body{background:#000;color:#f2f1ec;font-weight:400}
+.hero{background:#000;color:#f2f1ec;border-bottom:1px solid #f2f1ec}
+.ghero .mark,:root[data-theme=dark] .ghero .mark,:root[data-theme=light] .ghero .mark{filter:none;mix-blend-mode:screen}
+@media(prefers-color-scheme:dark){:root .ghero .mark{filter:none;mix-blend-mode:screen}}
+.gbtn:hover{background:#f2f1ec;color:#000}
+.toggle:focus-visible,.gmanual input:focus-visible,.gbtn:focus-visible,.seg:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #f2f1ec;outline-offset:3px}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+h2{font:italic 500 clamp(26px,3vw,38px)/1.1 "Bodoni Moda","Noto Serif TC",serif;letter-spacing:.04em;margin:0 0 22px}
+.grid{gap:clamp(32px,5vw,80px);margin-top:0}
+.panel{background:transparent;border:0;border-top:1px solid #f2f1ec;padding:16px 0 0}
+.panel h3{font:500 11px "Bodoni Moda",serif;letter-spacing:.18em;text-transform:uppercase;margin:0 0 10px}
+.pcount b{font:400 72px/.9 "Bodoni Moda",serif;color:#f2f1ec}
+.pcount small{font:400 13px "Noto Sans TC",sans-serif;color:var(--mute)}
+.btn{font:500 11px "Bodoni Moda",serif;letter-spacing:.16em;text-transform:uppercase;min-height:36px;padding:8px 16px;border:1px solid #f2f1ec}
+.btn.alt{background:transparent;color:#f2f1ec}
+.btn.alt:hover{background:#f2f1ec;color:#000}
+.status.err{color:#f2f1ec;text-decoration:underline}
+.chips{gap:4px 12px;margin-top:18px;max-height:220px}
+.chip{border:0;padding:0;border-radius:0;font:italic 15px "Instrument Serif",serif;color:var(--mute)}
+.chip.hit{color:#f2f1ec;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.hint{color:var(--mute)}
+.stubs{grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:0 clamp(24px,4vw,56px)}
+.stub{background:transparent;border:0;border-top:1px solid #f2f1ec;grid-template-columns:92px minmax(0,1fr);padding:18px 0 22px}
+.stub .day{background:transparent;color:#f2f1ec;border-right:0;padding:0;text-align:left;font:500 10px "Bodoni Moda",serif;letter-spacing:.16em}
+.stub .day b{font:400 54px/.9 "Bodoni Moda",serif;margin:4px 0}
+.stub .info{padding:0}
+.stub .who{font-size:clamp(26px,2.6vw,36px);line-height:1.05;font-weight:400;margin:2px 0 6px;overflow-wrap:anywhere}
+.f0{font-family:"Bodoni Moda","Noto Serif TC",serif;text-transform:uppercase;letter-spacing:.1em}
+.f1{font-family:"Rubik Dirt","Noto Sans TC",sans-serif;text-transform:uppercase}
+.f2{font-family:"Archivo","Noto Sans TC",sans-serif;font-stretch:125%;font-weight:200;text-transform:uppercase;letter-spacing:.06em;color:transparent;-webkit-text-stroke:1px #f2f1ec}
+.f3{font-family:"UnifrakturMaguntia","Noto Serif TC",serif}
+.f4{font-family:"Instrument Serif","Noto Serif TC",serif;font-style:italic}
+.stub .where{color:var(--mute);font-size:13px}
+.stub .why{color:#f2f1ec;font:italic 15px "Instrument Serif",serif}
+.from{color:var(--mute);font:500 10px "Bodoni Moda","Noto Sans TC",serif;letter-spacing:.14em;text-transform:uppercase}
+.empty{border:0;border-top:1px solid #f2f1ec;text-align:left;padding:20px 0;font:italic 18px "Instrument Serif","Noto Serif TC",serif}
+.origin{border-top:1px solid #f2f1ec;border-bottom:1px solid var(--line);gap:4px 20px;padding:8px 0}
+.olab{font:500 11px "Bodoni Moda",serif;letter-spacing:.16em;color:var(--mute)}
+.seg{border:0;border-bottom:1px solid transparent;padding:6px 0;min-height:36px;font-weight:400;font-size:15px}
+.seg.on{background:transparent;color:#f2f1ec;border-bottom-color:#f2f1ec;font-weight:700}
+.filters{gap:10px 18px;padding-top:6px}
+.filters label{font:500 11px "Bodoni Moda",serif;letter-spacing:.14em;color:var(--mute)}
+select,input[type=search]{border:0;border-bottom:1px solid #f2f1ec;background:transparent;min-height:36px;padding:4px 2px;font-weight:400}
+.month{margin-top:48px}
+.month h3{font:italic 400 40px/1 "Bodoni Moda","Noto Serif TC",serif;border-top:1px solid #f2f1ec;padding-top:12px}
+.show{border-bottom:1px solid var(--line);padding:14px 0}
+.show .d{font:400 28px/1 "Bodoni Moda",serif}
+.show .n{font-weight:500}
+.show.hit .n::after{content:"●";background:none;color:#f2f1ec;font-size:10px;padding:0;margin-left:8px;vertical-align:3px}
+.links a{border:0;border-bottom:1px solid var(--line);padding:4px 0;font:500 10px "Bodoni Moda",serif;letter-spacing:.14em;color:var(--mute)}
+.links a:hover{background:transparent;color:#f2f1ec;border-bottom-color:#f2f1ec}
+.foot{border-top:1px solid #f2f1ec}
+
+.toggle{background:linear-gradient(180deg,#3a3a38,#232322);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),inset 0 -1px 2px rgba(255,255,255,.12)}
+.toggle.on{background:linear-gradient(180deg,#eaff7a,#c6ff1a 55%,#93c400)}
+select option{background:#000;color:#f2f1ec}
+.gmanual input,.gconnect,.hero{color:#f2f1ec}
+
+/* ---- SIGNALS FOUND grid + unified type (Inter / Noto Sans TC) ---- */
+body,.band,select,input,button,textarea{font-family:"Inter","Noto Sans TC",system-ui,sans-serif}
+.sig{background:#111;border-radius:12px;padding:16px 16px 16px}
+.sighead{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 12px}
+.sighead h2{margin:0;font:italic 700 22px/1.1 "Inter","Noto Sans TC",sans-serif;letter-spacing:.01em;color:#f2f1ec}
+.sigcount{font:italic 600 24px "Inter",sans-serif;color:#ff4fa8}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #555;border-left:1px solid #555}
+.cell{position:relative;display:flex;flex-direction:column;min-height:226px;padding:18px 16px 40px;border-right:1px solid #555;border-bottom:1px solid #555;animation:in .4s ease both}
+.ctop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:auto}
+.cday{font:italic 600 30px/1 "Inter",sans-serif;color:#fff}
+.cmon{font:500 13px "Inter",sans-serif;color:#c6ff1a;letter-spacing:.02em}
+.cname{font:italic 700 22px/1.2 "Inter","Noto Sans TC",sans-serif;color:#f2f1ec;margin-top:36px;overflow-wrap:anywhere}
+.cvenue{font:300 16px/1.4 "Inter","Noto Sans TC",sans-serif;color:#c9c8c3;margin-top:8px}
+.cnote{font:300 12px/1.4 "Inter","Noto Sans TC",sans-serif;color:#8e8d87;margin-top:4px}
+.carrow{position:absolute;right:14px;bottom:12px;color:#ff4fa8;text-decoration:none;font:300 18px/1 "Inter",sans-serif;padding:4px}
+.carrow:hover{transform:translate(2px,-2px)}
+.cell:hover{background:#161616}
+.sempty{padding:28px 16px;border-right:1px solid #555;border-bottom:1px solid #555;grid-column:1/-1;color:#8e8d87;font:italic 300 16px "Inter","Noto Sans TC",sans-serif}
+@media(max-width:900px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* unify the rest */
+h2,.month h3,.panel h3,.btn,.filters label,.olab,.seg,.show .d,.show .n,.from,.links a,.chip,.empty{font-family:"Inter","Noto Sans TC",sans-serif;letter-spacing:.01em}
+h2{font:italic 700 26px/1.1 "Inter","Noto Sans TC",sans-serif}
+.panel h3{font:italic 700 15px "Inter","Noto Sans TC",sans-serif;text-transform:none;letter-spacing:.01em}
+.btn{font:500 12px "Inter",sans-serif;letter-spacing:.08em}
+.chip{font:italic 400 15px "Inter","Noto Sans TC",sans-serif}
+.small{font-size:13px;color:#8e8d87;margin:0 0 12px}
+.month h3{font:italic 700 26px/1 "Inter","Noto Sans TC",sans-serif;border-top:1px solid #555}
+.show .d{font:italic 600 26px/1 "Inter",sans-serif}
+.show .d small{font:400 11px "Inter","Noto Sans TC",sans-serif;color:#c6ff1a;letter-spacing:.04em}
+.show .n{font:italic 700 18px "Inter","Noto Sans TC",sans-serif}
+.show .m{font:300 14px "Inter","Noto Sans TC",sans-serif;color:#c9c8c3}
+.from{font:500 10px "Inter","Noto Sans TC",sans-serif;letter-spacing:.08em;color:#8e8d87}
+.links a{font:500 11px "Inter",sans-serif;letter-spacing:.06em;color:#8e8d87;border-bottom-color:#555}
+.links a:hover{color:#ff4fa8;border-bottom-color:#ff4fa8}
+.show.hit .n::after{content:"↗";color:#ff4fa8;font-size:14px}
+.seg.on{border-bottom-color:#c6ff1a}
+.filters label,.olab{font:500 11px "Inter",sans-serif;letter-spacing:.08em}
+/* ---- ticket-stub cells in the dark style ---- */
+.sgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border:0}
+.tk{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr);min-height:132px;border:1px solid #555;background:#0c0c0c;animation:in .4s ease both}
+.tk:hover{background:#151515}
+.tday{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 6px;border-right:1px dashed #666;text-align:center}
+.tm{font:500 13px "Inter",sans-serif;color:#c6ff1a;letter-spacing:.04em}
+.td{font:italic 600 44px/1 "Inter",sans-serif;color:#fff}
+.tw{font:400 13px "Inter","Noto Sans TC",sans-serif;color:#8e8d87}
+.tinfo{padding:12px 34px 14px 16px}
+.tfrom{font:500 11px "Inter","Noto Sans TC",sans-serif;letter-spacing:.06em;color:#8e8d87}
+.tname{font:italic 700 21px/1.2 "Inter","Noto Sans TC",sans-serif;color:#f2f1ec;margin:2px 0 4px;overflow-wrap:anywhere}
+.tvenue{font:300 14px/1.5 "Inter","Noto Sans TC",sans-serif;color:#c9c8c3}
+.twhy{font:300 12px/1.5 "Inter","Noto Sans TC",sans-serif;color:#ff4fa8;margin-top:3px}
+.sgrid .sempty{border:1px solid #555}
+@media(max-width:1000px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+/* ---- mode switch (dark default / light) ---- */
+.hero .wrap{position:relative}
+.modebtn{position:absolute;top:18px;right:0;z-index:2;display:inline-flex;align-items:center;gap:8px;font:500 11px "Inter",sans-serif;letter-spacing:.12em;padding:7px 13px;min-height:32px;border:1px solid currentColor;border-radius:99px;background:transparent;color:inherit;cursor:pointer}
+.modebtn::before{content:"";width:10px;height:10px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.modebtn:hover{opacity:.75}
+body,.hero,.sig,.tk{transition:background-color .4s ease,color .4s ease,border-color .4s ease}
+@media(prefers-reduced-motion:reduce){body,.hero,.sig,.tk{transition:none}}
+html.light:root{color-scheme:light;--bg:#fff;--paper:#fff;--ink:#0b0b0b;--mute:#6b6a65;--line:rgba(11,11,11,.18);--pink:#0b0b0b;--blue:#0b0b0b}
+html.light body{background:#fff;color:#0b0b0b}
+html.light .hero{background:#fff;color:#0b0b0b;border-bottom-color:#0b0b0b}
+html.light .gmanual input,html.light .gconnect{color:#0b0b0b}
+html.light .ghero .mark{mix-blend-mode:multiply;filter:none}
+html.light .gbtn:hover{background:#0b0b0b;color:#fff}
+html.light .toggle{background:linear-gradient(180deg,#e4e4e0,#c9c9c4);box-shadow:inset 0 2px 5px rgba(0,0,0,.18),inset 0 -2px 3px rgba(255,255,255,.6)}
+html.light .toggle.on{background:linear-gradient(180deg,#eaff7a,#c6ff1a 55%,#93c400);box-shadow:inset 0 2px 4px rgba(255,255,255,.7),inset 0 -3px 6px rgba(0,0,0,.18),0 0 18px rgba(150,200,0,.45)}
+html.light :is(.toggle,.gmanual input,.gbtn,.seg,.btn,select,input,a,.modebtn):focus-visible{outline-color:#0b0b0b}
+html.light .panel{border-top-color:#0b0b0b}
+html.light .btn{border-color:#0b0b0b}
+html.light .btn.alt{color:#0b0b0b}
+html.light .btn.alt:hover{background:#0b0b0b;color:#fff}
+html.light .chip.hit,html.light .status.err{color:#0b0b0b}
+html.light .empty,html.light .origin,html.light .foot,html.light .month h3{border-top-color:#0b0b0b}
+html.light .seg.on{color:#0b0b0b;border-bottom-color:#0b0b0b}
+html.light select,html.light input[type=search]{border-bottom-color:#0b0b0b;color:#0b0b0b}
+html.light select option{background:#fff;color:#0b0b0b}
+html.light .sig{background:#f3f3f0}
+html.light .sighead h2,html.light .td,html.light .tname{color:#0b0b0b}
+html.light .sigcount,html.light .carrow,html.light .twhy,html.light .show.hit .n::after{color:#d1006a}
+html.light .tk{background:#fff;border-color:#b5b5b0}
+html.light .tk:hover{background:#fafaf7}
+html.light .tday{border-right-color:#a5a5a0}
+html.light .tm,html.light .show .d small{color:#4f6e00}
+html.light .tw,html.light .tfrom,html.light .small,html.light .from{color:#6b6a65}
+html.light .tvenue,html.light .show .m{color:#44433f}
+html.light .sgrid .sempty{border-color:#b5b5b0;color:#6b6a65}
+html.light .links a{color:#6b6a65;border-bottom-color:#ccc}
+html.light .links a:hover{color:#d1006a;border-bottom-color:#d1006a}
+html.light .show{border-bottom-color:rgba(11,11,11,.15)}
+</style>
+</head>
+<body>
+<header class="hero" id="index">
+  <div class="wrap">
+    <button class="modebtn" id="modeBtn" type="button" aria-label="切換成白底">LIGHT</button>
+    <div class="ghero">
+      <img class="mark" src="wordmark.webp" width="1100" height="681" alt="GIG RADAR — Somewhere, something is playing.">
+      <div class="gconnect">
+        <div class="gcrow">
+          <h2>CONNECT<br>SPOTIFY</h2>
+          <button class="toggle" id="spBtn" type="button" role="switch" aria-checked="false" aria-label="連接 Spotify，比對我追蹤的藝人"></button>
+        </div>
+        <p class="gnote">Link your Spotify<br>to sync your listening<br>with live shows.</p>
+        <p class="status" id="spStatus"></p>
+        <div class="gmanual">
+          <label for="names" class="vh">手動加入藝人，多位用逗號隔開</label>
+          <input id="names" type="text" placeholder="Enter artist manually..." autocomplete="off">
+          <button class="gbtn" id="saveBtn" type="button">Match</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="band"><div class="wrap">
+
+  <div class="grid">
+    <aside class="panel" aria-label="我的藝人">
+      <h3 id="my-radar">我的藝人</h3>
+      <p class="small" id="hitTxt"></p>
+      <button class="btn alt" id="clearBtn" type="button">清空名單</button>
+      <div class="chips" id="chips"></div>
+      <p class="hint" id="nA"></p>
+    </aside>
+
+    <section class="sig" aria-labelledby="hitsH">
+      <div class="sighead"><h2 id="hitsH">SIGNALS FOUND.</h2><span class="sigcount" id="hitN" aria-live="polite">0</span></div>
+      <div class="sgrid" id="stubs"></div>
+    </section>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="calendar">近期所有來台演出</h2>
+  <div class="origin" role="group" aria-label="樂團來自">
+    <span class="olab">樂團來自</span>
+    <button type="button" class="seg on" data-o="">全部</button><button type="button" class="seg" data-o="台灣">台灣</button><button type="button" class="seg" data-o="日本">日本</button><button type="button" class="seg" data-o="韓國">韓國</button><button type="button" class="seg" data-o="歐美">歐美</button><button type="button" class="seg" data-o="其他">其他</button>
+  </div>
+  <div class="filters">
+    <label for="city">城市</label>
+    <select id="city"><option value="">全部</option></select>
+    <label for="genre">類型</label>
+    <select id="genre"><option value="">全部</option><option value="live">樂團／現場演出</option><option value="club">電子／Club</option></select>
+    <label for="venue">場地</label>
+    <select id="venue"><option value="">全部場地</option></select>
+    <input type="search" id="q" placeholder="搜尋藝人或場地" aria-label="搜尋藝人或場地">
+    <label><input type="checkbox" id="onlyHit"> 只看命中</label>
+  </div>
+  <div id="list"></div>
+  <p class="foot">演出清單由 Claude 於 2026/11/30 依新聞、各場館官網與售票整理網站彙整（含 The Wall、Legacy、Zepp、MOONDOG、Clapper Studio 等 livehouse 節目），非完整收錄；日期與售票以主辦單位公告為準。找不到的藝人請用每列的搜尋連結確認。</p>
+</div></div>
+
+<script>
+{
+const SHOWS=[
+["2026-11-25","","5 Seconds of Summer",["5sos"],"台北流行音樂中心表演廳","台北","拓元"],
+["2026-11-25","","Lucid Express",[],"The Wall","台北",""],
+["2026-11-27","","Joji",[],"高雄巨蛋","高雄","拓元"],
+["2026-11-27","","Karencici",[],"Zepp New Taipei","新北","KKTIX"],
+["2026-11-27","","Bassjackers",[],"WAVE TAIPEI","台北",""],
+["2026-11-28","","Kep1er",[],"Legacy TERA","台北","寬宏"],
+["2026-11-28","11-29","Young K",["姜永晛","day6"],"TICC 台北國際會議中心","台北","拓元"],
+["2026-11-28","11-29","藝聲",["yesung","super junior"],"高雄流行音樂中心海音館","高雄","KKTIX"],
+["2026-11-28","11-29","Diana Krall",[],"台北流行音樂中心","台北","MNA"],
+["2026-11-28","11-29","F✦FOREVER 恆星之城",[],"台北大巨蛋","台北","拓元"],
+["2026-11-28","11-29","MAMAMOO",["마마무"],"台北小巨蛋","台北","ibon"],
+["2026-11-29","","TEEN TOP",[],"Zepp New Taipei","新北","遠大"],
+["2026-12-03","","Chanpan",[],"MOONDOG","台北",""],
+["2026-12-04","","DOMi & JD Beck",["domi and jd beck"],"Clapper Studio","台北",""],
+["2026-12-05","","劉若英",["rene liu"],"台北小巨蛋","台北","拓元"],
+["2026-12-05","12-06","AAA 頒獎典禮",["asia artist awards"],"高雄國家體育場","高雄","拓元"],
+["2026-12-07","","Khalid",[],"TICC 台北國際會議中心","台北","拓元"],
+["2026-12-08","","FKJ",["french kiwi juice"],"Zepp New Taipei","新北","拓元"],
+["2026-12-10","","Slowdive",[],"Zepp New Taipei","新北","拓元"],
+["2026-12-12","","Stray Kids",["스트레이 키즈"],"台北大巨蛋","台北","拓元"],
+["2026-12-12","","小球（莊鵑瑛）",["小球","莊鵑瑛"],"Legacy Taipei","台北","Indievox"],
+["2026-12-12","12-13","滅火器",["fire ex.","fire ex"],"高雄巨蛋","高雄","KKTIX"],
+["2026-12-12","12-13","顏社 K21",["kao inc."],"台北流行音樂中心表演廳","台北","KKTIX"],
+["2026-12-12","12-20","田馥甄",["hebe","hebe tien"],"台北小巨蛋（共 6 場）","台北","遠大"],
+["2026-12-18","","The King's Singers",[],"國家音樂廳","台北",""],
+["2026-12-19","","T.O.P",["top","bigbang"],"高雄巨蛋","高雄","拓元"],
+["2026-12-19","","Atarayo",[],"台北流行音樂中心表演廳","台北","KKTIX"],
+["2026-12-20","","noa 乃紫",["乃紫","noa"],"Legacy Taipei","台北","KKTIX"],
+["2026-12-24","","郎朗",["lang lang"],"國家音樂廳","台北",""],
+["2026-12-25","12-26","藝聲",["yesung","super junior"],"國立體育大學綜合體育館（林口）","桃園","KKTIX"],
+["2026-12-26","","鼓鼓 呂思緯",["鼓鼓","gbo"],"台北流行音樂中心表演廳","台北","拓元"],
+["2026-12-26","12-27","Mr.Children",["mr children","ミスチル"],"台北小巨蛋","台北","遠大"],
+["2026-12-26","12-27","米津玄師",["kenshi yonezu","米津玄师"],"台北大巨蛋","台北","遠大"],
+["2026-11-27","","小球（莊鵑瑛）",["小球","莊鵑瑛"],"Legacy Taichung","台中",""],
+["2026-11-28","11-29","椅子樂團",["the chairs"],"Legacy Taichung","台中",""],
+["2026-11-28","","漁光倒 YuguangFall",["漁光倒","yuguangfall"],"迴響音樂展演空間","台中",""],
+["2026-12-07","","Andrea Vanzo",["安德烈亞・范佐"],"臺中國家歌劇院 中劇院","台中",""],
+["2026-12-10","","Luka Šulić",["盧卡蘇利克","luka sulic","2cellos"],"Legacy Taichung","台中",""],
+["2026-12-12","12-13","美秀集團",["amazing show"],"Legacy Taichung","台中",""],
+["2026-12-31","","麗寶跨年演唱會",[],"麗寶渡假區第二停車場（免費）","台中","",["理想混蛋","冰球樂團"]],
+["2027-02-20","02-21","浮現祭 Emerge Fest 2027",["浮現祭","emerge fest"],"清水鰲峰山運動公園","台中","KKTIX",["Tele","FCO.","luv","NEK!","ねぎ塩豚丼","TRASH","美秀集團"]],
+["2027-01-09","","The Cloverhearts",[],"Pipe Live Music","台北",""],
+["2027-01-09","01-10","YOASOBI",[],"台北大巨蛋","台北","遠大"],
+["2027-01-11","","Nightly",[],"The Wall","台北",""],
+["2027-01-13","","Boris",[],"SUB","台北",""],
+["2027-01-14","","HVOB",[],"MOONDOG","台北",""],
+["2027-01-17","","kurayamisaka",["くらやみざか"],"The Wall","台北","Indievox"],
+["2027-01-24","","Maroon 5",["魔力紅"],"高雄國家體育場","高雄","拓元"],
+["2027-01-30","","Roy Kim",["로이킴"],"Zepp New Taipei","新北",""],
+["2027-02-14","","KATSEYE",[],"桃園會展中心","桃園",""],
+["2027-02-20","","HYUKOH",["혁오"],"台北流行音樂中心","台北",""],
+["2027-03-03","","Damien Rice",[],"TICC 台北國際會議中心","台北",""],
+["2027-03-23","","Bryan Adams",[],"TICC 台北國際會議中心","台北",""],
+["2027-03-27","","Periphery",[],"MOONDOG","台北",""],
+["2027-05-22","","Disturbed",[],"南港展覽館","台北",""],
+["2026-11-27", "", "skip skip ben ben & 蔡元彰", ["skip skip ben ben", "蔡元彰"], "女巫店 Witch House", "台北", "", ["skip skip ben ben", "蔡元彰"]],
+["2026-11-28", "", "魏妙如 X 謝紫若《三千兩百公里》", [], "女巫店 Witch House", "台北", "", ["魏妙如", "謝紫若"]],
+["2026-12-03", "", "雷擎《春之子》", ["雷擎"], "女巫店 Witch House", "台北", "", []],
+["2026-12-04", "", "有待商榷《一起交白卷》", ["有待商榷"], "女巫店 Witch House", "台北", "", []],
+["2026-12-05", "", "日京江羽人 × Mao Nakatsu", [], "女巫店 Witch House", "台北", "", ["日京江羽人", "Mao Nakatsu"]],
+["2026-12-10", "", "眼下 Under Eyes × 軟床 gentlebadbad", [], "女巫店 Witch House", "台北", "", ["眼下", "Under Eyes", "軟床", "gentlebadbad"]],
+["2026-12-11", "", "雪莉曾 SHAriTseng", ["雪莉曾", "sharitseng"], "女巫店 Witch House", "台北", "", []],
+["2026-12-12", "", "古川麦 × 王雁盟", [], "女巫店 Witch House", "台北", "", ["古川麦", "王雁盟", "橋本翼"]],
+["2026-12-17", "", "昆蟲白 insecteens", ["昆蟲白", "insecteens"], "女巫店 Witch House", "台北", "", []],
+["2026-12-18", "", "無常樂 IMPERMANENCE《黎明與暮色之間》", ["無常樂", "impermanence"], "女巫店 Witch House", "台北", "", []],
+["2026-12-19", "", "段芸芸 Cloudie", ["段芸芸", "cloudie"], "女巫店 Witch House", "台北", "", []],
+["2026-12-24", "12-25", "聖誕場：王欣茹 × 吳思岑 × 林哲安 × 謝博安", [], "女巫店 Witch House", "台北", "", ["王欣茹", "吳思岑", "林哲安", "謝博安"]],
+["2026-12-26", "", "找朋友一起卡", [], "女巫店 Witch House", "台北", "", []],
+["2027-01-02", "", "Wednesday Waflow", [], "女巫店 Witch House", "台北", "", ["Wednesday Waflow", "寬平Ekko", "53mo"]],
+["2027-01-07", "", "Yellowbrenda × Krzysztof Zimmermann", [], "女巫店 Witch House", "台北", "", ["Yellowbrenda", "Krzysztof Zimmermann"]],
+["2026-11-27", "", "Evaporate 蒸發 pres. Zoonpark", [], "FINAL", "台北", "", ["Zoonpark", "Klosing", "Koliseum"]],
+["2026-11-28", "", "ADM/IT Taipei 2026：新台嗨舞廳", [], "FINAL", "台北", "", ["Soi48", "BLACK CHOCOLATE", "RICH & BUSY", "Public Property Princess", "YOUNG-G", "MMM", "stillichimiya", "OMK"]],
+["2026-12-04", "", "PURE G: DJ Python ⊹ Kia", [], "FINAL", "台北", "", ["DJ Python", "Kia"]],
+["2026-12-05", "", "ZONA First Anniversary: Ivy Lab", [], "FINAL", "台北", "", ["Ivy Lab", "B E N N", "Bo Yin", "LUN★", "biun"]],
+["2026-12-11", "", "PURE G: Batu ⊹ Async Figure", [], "FINAL", "台北", "", ["Batu", "Async Figure"]],
+["2026-12-12", "", "Mango Season Invites DJ Central", [], "FINAL", "台北", "", ["Central", "Pocari Sweaty"]],
+["2026-12-19", "", "PURE G: Kangding Ray", [], "FINAL", "台北", "", ["Kangding Ray"]],
+["2026-12-25", "", "Saint Ludo", [], "FINAL", "台北", "", ["Saint Ludo"]],
+["2026-12-31", "", "Final NYE 2027: DJ MELL G", [], "FINAL", "台北", "", ["DJ MELL G"]],
+["2027-01-02", "", "Twilight Rhythm — PRIMA MATERIA 混元凝聲", [], "FINAL", "台北", "", ["Andriy K", "Aku", "KINRO", "cusoon dj", "Badger gam", "KHAOS"]],
+["2026-11-27", "", "No Pants No Game", [], "Pawnshop", "台北", "", ["Elinnn", "Tsui", "SOPA"]],
+["2026-11-28", "", "Pawnshop meets FOLD", [], "Pawnshop", "台北", "", ["Voicedrone", "James Newmarch", "Tsuuu", "klu"]],
+["2026-12-04", "", "Pawnshop Night", [], "Pawnshop", "台北", "", ["AP-C", "Raina", "SEKITOVA", "Jesse Chen", "青羽 LUU.QOO", "Dj just a party girl"]],
+["2026-12-05", "", "RHR", [], "Pawnshop", "台北", "", ["RHR", "klu", "Tsuuu", "Pocari Sweaty", "Sai.ph", "Eileen"]],
+["2026-12-11", "", "Pariah", [], "Pawnshop", "台北", "", ["Pariah", "Kerena", "niwei1117", "L-CC", "LYM", "Toumingren"]],
+["2026-12-12", "", "Smoke Machine Night: Wata Igarashi", [], "Pawnshop", "台北", "", ["Wata Igarashi", "Al Burro", "Diskonnected", "Umbra", "GAKU"]],
+["2026-12-18", "", "Hakone Hotspring 6th Anniversary × Popoff Kitchen", [], "Pawnshop", "台北", "", ["Kirill Shapovalov", "Hunkut", "SOPA", "F.G.D", "Sugar Mama"]],
+["2026-12-19", "", "Arthur Robert & Pink Concrete", [], "Pawnshop", "台北", "", ["Arthur Robert", "snzi", "Pink Concrete", "klu", "Ki/Ki"]],
+["2026-12-25", "", "No Pants No Game", [], "Pawnshop", "台北", "", ["Jamiie", "Jesse Chen", "KC Poe", "Kaos Liao", "Ms. Lin", "Prefur"]],
+["2026-12-26", "", "LYDO", [], "Pawnshop", "台北", "", ["LYDO", "Leona", "Melting 99", "Loey", "Yochen"]],
+["2026-12-31", "", "Pawnshop NYE 2027", [], "Pawnshop", "台北", "", ["Mike Kenta", "miranda ku", "Tsuuu", "Elinnn", "Erin Platner", "Kerena", "Other Shore", "Tsui", "Y3KDJ"]],
+["2026-11-28", "", "Y2K RAVE VOL.2 千禧音樂派對", [], "La Fin Taipei", "台北", "", []],
+["2026-12-05", "", "TEMPLE PRESENTS: KAAI", [], "La Fin Taipei", "台北", "", ["KAAI", "VICKY", "Hard Bounce", "GRACIE", "EWAN"]],
+["2026-12-05", "", "Out & About Vol. 10 (Night)", [], "Pipe Live Music", "台北", "", ["Angela BU", "DZRT FRST", "The Cook, The Thief", "COMO SHINZO", "Dimola"]],
+["2026-11-28", "", "DOJO#12", [], "Revolver", "台北", "", []],
+["2026-11-26", "", "五香放克 The Spice Cabinet", ["五香放克", "the spice cabinet"], "The Wall", "台北", "KKTIX", []],
+["2026-11-28", "", "名譽傳說", ["名誉伝説"], "The Wall", "台北", "", []],
+["2026-11-29", "", "HITORIE", ["ヒトリエ"], "The Wall", "台北", "", []],
+["2026-12-04", "", "Kim Oki", ["김오키"], "The Wall", "台北", "", []],
+["2026-12-05", "", "UN AVEC DEUX", [], "The Wall", "台北", "", []],
+["2026-12-09", "", "無常樂 Impermanence", ["無常樂", "impermanence"], "The Wall No Stage", "台北", "KKTIX", []],
+["2026-12-10", "", "LAWA", [], "The Wall", "台北", "KKTIX", []],
+["2026-12-11", "", "話梅鹿", [], "The Wall", "台北", "", []],
+["2026-12-13", "", "SHE'S", ["shes"], "The Wall", "台北", "", []],
+["2026-12-14", "", "go!go!vanillas", ["gogovanillas"], "The Wall", "台北", "", []],
+["2026-12-17", "", "maya ongaku", [], "The Wall", "台北", "", []],
+["2026-12-18", "", "VOOID & 洪申豪", ["vooid", "洪申豪"], "The Wall", "台北", "", ["VOOID", "洪申豪"]],
+["2026-12-21", "", "Guiba", [], "The Wall", "台北", "", []],
+["2026-12-25", "", "老吾老以及人之老 聖誕老人趴", [], "The Wall", "台北", "", ["88balaz", "胖虎", "來者何人"]],
+["2026-12-26", "", "XinU", [], "The Wall", "台北", "KKTIX", []],
+["2027-01-29", "", "Luci Gang", [], "The Wall", "台北", "", []],
+["2027-01-30", "", "EMI NODA", ["野田愛実"], "The Wall", "台北", "", []],
+["2027-01-31", "", "bacho & KOTORI", [], "The Wall", "台北", "Indievox", ["bacho", "KOTORI"]],
+["2027-02-28", "", "Moi dix Mois", ["kaya"], "The Wall", "台北", "", []],
+["2026-11-29", "", "Chevon", [], "Legacy Taipei", "台北", "", []],
+["2026-12-04", "", "BK", [], "Legacy Taipei", "台北", "Indievox", []],
+["2026-12-05", "", "修齊", [], "Legacy Taipei", "台北", "", []],
+["2026-12-06", "", "格式塔少女 Gestalt Girl", ["ゲシュタルト乙女", "gestalt girl", "格式塔少女"], "Legacy Taipei", "台北", "", []],
+["2026-12-13", "", "周治平", [], "Legacy Taipei", "台北", "Indievox", []],
+["2026-12-19", "", "黃奇斌", [], "Legacy Taipei", "台北", "", []],
+["2026-12-25", "12-26", "甜約翰 Sweet John", ["甜約翰", "sweet john"], "Legacy Taipei", "台北", "", []],
+["2026-12-27", "", "上山", [], "Legacy Taipei", "台北", "", []],
+["2026-12-31", "", "芒果醬 Mango Jump", ["芒果醬", "mango jump"], "Legacy Taipei", "台北", "", []],
+["2027-01-30", "", "MPMG MUSIC VISION TAIPEI", [], "Legacy Taipei", "台北", "", []],
+["2026-11-25", "", "FOREVER YOUNG 唱一晚奇妙的歌", [], "Legacy TERA", "台北", "", ["自然捲", "魏如萱"]],
+["2026-11-27", "", "黃旼炫 Hwang Min Hyun", ["황민현", "hwang min hyun"], "Legacy TERA", "台北", "", []],
+["2026-12-06", "", "iri", [], "Legacy TERA", "台北", "", []],
+["2026-12-11", "12-12", "Top Barry", [], "Legacy TERA", "台北", "", []],
+["2026-12-13", "", "SAY MY NAME", [], "Legacy TERA", "台北", "", []],
+["2026-12-17", "12-18", "宇宙人", ["cosmos people"], "Legacy TERA", "台北", "", []],
+["2026-12-19", "12-20", "美秀集團", ["amazing show"], "Legacy TERA", "台北", "", []],
+["2026-12-25", "", "南西肯恩", ["nasty cancer"], "Legacy TERA", "台北", "", []],
+["2026-12-27", "", "PENTAGON", ["펜타곤"], "Legacy TERA", "台北", "", []],
+["2027-01-02", "", "hue", [], "Legacy TERA", "台北", "", []],
+["2027-01-08", "", "康士坦的變化球", ["kst", "constant & variables"], "Legacy TERA", "台北", "", []],
+["2027-01-23", "", "MAX CHANGMIN", ["최강창민", "沈昌珉"], "Legacy TERA", "台北", "", []],
+["2027-01-29", "", "溫室雜草", ["weeds in the greenhouse"], "Legacy TERA", "台北", "", []],
+["2027-01-31", "", "FIFTY FIFTY", [], "Legacy TERA", "台北", "", []],
+["2027-03-13", "", "王謙 Goatak", ["王謙", "goatak"], "Legacy TERA", "台北", "", []],
+["2026-12-18", "", "BELISH", [], "Legacy Taichung", "台中", "", []],
+["2026-12-19", "", "老吾老以及人之老 台中站", [], "Legacy Taichung", "台中", "", ["88balaz", "胖虎", "來者何人"]],
+["2026-12-20", "", "EAZY WINTER 2026", [], "Legacy Taichung", "台中", "", ["SHADOWS", "ENTH"]],
+["2026-12-26", "", "YoungLee", [], "Legacy Taichung", "台中", "", []],
+["2027-01-30", "", "bacho & KOTORI", [], "Legacy Taichung", "台中", "Indievox", ["bacho", "KOTORI"]],
+["2027-02-13", "02-14", "宇宙人", ["cosmos people"], "Legacy Taichung", "台中", "", []],
+["2026-11-28", "", "PERSES", [], "Zepp New Taipei", "新北", "", []],
+["2026-12-06", "", "angela", [], "Zepp New Taipei", "新北", "", []],
+["2026-12-12", "", "92914", [], "Zepp New Taipei", "新北", "", []],
+["2027-01-03", "", "ARTMS", [], "Zepp New Taipei", "新北", "", []],
+["2027-01-10", "", "KARD", [], "Zepp New Taipei", "新北", "", []],
+["2027-01-17", "", "Riria.", ["riria"], "Zepp New Taipei", "新北", "", []],
+["2027-01-24", "", "Gareth Gates", [], "Zepp New Taipei", "新北", "", []],
+["2027-02-13", "", "藍井艾露 EIR AOI", ["藍井エイル", "eir aoi", "藍井艾露"], "Zepp New Taipei", "新北", "", []],
+["2027-02-20", "", "NEXZ", [], "Zepp New Taipei", "新北", "", []],
+["2027-02-22", "", "Freya Skye", [], "Zepp New Taipei", "新北", "", []],
+["2027-03-27", "03-28", "MAHIRU", [], "Zepp New Taipei", "新北", "", []],
+["2026-12-05", "", "AIMI", [], "MOONDOG", "台北", "", []],
+["2026-12-25", "", "諏訪ななか", ["諏訪七香"], "MOONDOG", "台北", "", []],
+["2027-01-09", "", "秘めごと Himegoto", ["秘めごと", "himegoto"], "MOONDOG", "台北", "", []],
+["2027-02-16", "", "Jeff Bernat", [], "MOONDOG", "台北", "", []],
+["2027-03-07", "", "Koresawa", ["これさわ"], "MOONDOG", "台北", "", []],
+["2027-03-13", "", "SHIROSE", [], "MOONDOG", "台北", "", []],
+["2027-03-13", "", "WHITE JAM", [], "MOONDOG", "台北", "", []],
+["2026-12-24", "", "魚條 Fish Stick", ["魚條", "fish stick"], "Revolver", "台北", "", []],
+["2026-11-28", "", "伊藤美來", ["伊藤美来"], "Clapper Studio", "台北", "", []],
+["2026-11-29", "", "AxMxP", [], "Clapper Studio", "台北", "", []],
+["2026-12-05", "", "brb.", [], "Clapper Studio", "台北", "", []],
+["2026-12-11", "", "VICTON", ["빅톤"], "Clapper Studio", "台北", "", []],
+["2026-12-12", "", "AKINO", [], "Clapper Studio", "台北", "", []],
+["2026-12-13", "", "May'n", ["mayn"], "Clapper Studio", "台北", "", []],
+["2026-12-18", "", "桑心男孩俱樂部 SONNIE BOYZ CLUB", ["桑心男孩俱樂部", "sonnie boyz club"], "Clapper Studio", "台北", "", []],
+["2026-12-27", "", "VERA", [], "Clapper Studio", "台北", "", []],
+["2027-01-08", "", "Novel Fergus", [], "Clapper Studio", "台北", "", []],
+["2027-01-17", "", "小泉萌香", [], "Clapper Studio", "台北", "", []],
+["2027-01-23", "", "MYTH & ROID", ["mythroid"], "Clapper Studio", "台北", "", []],
+["2027-01-30", "", "KIM SO WON", ["김소원"], "Clapper Studio", "台北", "", []],
+["2027-01-13", "", "椿樂隊", [], "The Wall", "台北", "", []],
+["2027-01-22", "", "吳申梅", [], "Legacy Taipei", "台北", "", []],
+["2027-06-03", "", "Tori Kelly", [], "Legacy Taipei", "台北", "", []],
+["2027-01-23", "", "許南俊 HEO NAM JUN", ["許南俊", "허남준", "heo nam jun"], "Zepp New Taipei", "新北", "", []],
+["2027-03-20", "", "張祐榮 Jang Wooyoung", ["張祐榮", "장우영", "jang wooyoung", "2pm"], "Zepp New Taipei", "新北", "", []],
+["2026-12-06", "", "Sophie Powers", [], "MOONDOG", "台北", "", []],
+["2026-12-06", "", "蔡旻佑 Evan Yo", ["蔡旻佑", "evan yo"], "Clapper Studio", "台北", "", []],
+["2026-12-19", "", "鶴蘭音樂祭 BlooD&ArT SP 台北篇", ["鶴蘭音樂祭"], "Clapper Studio", "台北", "", []],
+["2026-12-20", "", "Hi-Fi Un!corn", ["hifi unicorn"], "Clapper Studio", "台北", "", []],
+["2027-01-09", "", "EVNNE", ["이븐"], "Clapper Studio", "台北", "", []],
+["2027-01-10", "", "VERIVERY", ["베리베리"], "Clapper Studio", "台北", "", []],
+["2026-12-20", "", "體熊專科十週年股東大會", ["體熊專科"], "女巫店 Witch House", "台北", "遠大", ["體熊專科"]],
+["2027-01-01", "", "《元 元》謝宗霖 × 閻韋伶 × 林理惠 × 謝明諺", [], "女巫店 Witch House", "台北", "遠大", ["謝宗霖", "閻韋伶", "林理惠", "謝明諺"]],
+["2026-12-05", "", "Out & About Vol. 10 (Day)", [], "M Club", "台北", "", ["DZRT FRST", "The Cook, The Thief"]],
+["2027-01-01", "01-02", "宇宙人", ["cosmos people"], "LIVE WAREHOUSE", "高雄", "拓元", []],
+["2027-01-02", "", "NCT 127", ["nct127", "엔시티 127"], "台北小巨蛋", "台北", "遠大", []],
+["2027-01-02", "", "MINHO 珉豪", ["珉豪", "민호", "minho", "shinee"], "台大綜合體育館", "台北", "遠大", []],
+["2027-01-08", "01-10", "BOYNEXTDOOR", ["보이넥스트도어"], "國立體育大學綜合體育館（林口）", "桃園", "拓元", []],
+["2027-01-09", "01-10", "告五人", ["accusefive"], "高雄巨蛋", "高雄", "拓元", []],
+["2027-01-09", "01-10", "JEONGHAN X JOSHUA", ["淨漢", "jeonghan", "joshua", "seventeen"], "台北小巨蛋", "台北", "遠大", ["JEONGHAN", "JOSHUA"]],
+["2027-01-09", "", "巫啟賢", ["eric moo"], "高雄流行音樂中心海音館", "高雄", "KKTIX", []],
+["2027-01-16", "01-17", "草蜢", ["grasshopper"], "台北小巨蛋", "台北", "KKTIX", []],
+["2027-01-22", "01-31", "蔡依林", ["jolin", "jolin tsai"], "台北大巨蛋（共 6 場）", "台北", "遠大", []],
+["2027-01-23", "", "NCT WISH", ["엔시티 위시"], "高雄巨蛋", "高雄", "ibon", []],
+["2027-01-30", "", "Westlife", ["西城男孩"], "高雄巨蛋", "高雄", "拓元", []],
+["2027-02-13", "02-14", "IU", ["李知恩", "아이유"], "高雄國家體育場", "高雄", "", []],
+["2027-02-26", "02-28", "BIGBANG", ["빅뱅"], "高雄國家體育場", "高雄", "寬宏", []],
+["2027-03-06", "03-07", "TXT", ["tomorrow x together", "투모로우바이투게더"], "高雄", "高雄", "", []],
+["2027-03-06", "03-07", "GLAY", [], "台北流行音樂中心表演廳", "台北", "拓元", []],
+["2027-03-13", "03-14", "D.O. 都敬秀", ["都敬秀", "도경수", "doh kyung soo", "exo"], "台北流行音樂中心", "台北", "", []],
+["2027-03-20", "03-21", "頑童 MJ116", ["頑童", "mj116"], "台北大巨蛋", "台北", "", ["瘦子", "小春", "大淵"]],
+["2027-04-03", "", "太妍 TAEYEON", ["太妍", "태연", "taeyeon", "少女時代"], "台北大巨蛋", "台北", "", []],
+["2027-04-10", "04-11", "milet", [], "台北小巨蛋", "台北", "", []],
+["2027-04-16", "04-18", "張震嶽", ["a-yue", "ayal komod"], "台北小巨蛋", "台北", "拓元", []],
+["2027-04-17", "04-18", "IU", ["李知恩", "아이유"], "台北大巨蛋", "台北", "", []],
+["2027-04-25", "", "絢香 Ayaka", ["絢香", "ayaka"], "Zepp New Taipei", "新北", "", []],
+["2027-05-01", "05-02", "Bruno Mars", ["火星人布魯諾"], "高雄國家體育場", "高雄", "拓元", []]
+].map(([d,e,a,al,v,c,t,lu])=>({d,e,a,al,v,c,t,lu:lu||[],vk:v.replace(/（.*?）/g,"").trim()})).sort((x,y)=>x.d.localeCompare(y.d));
+
+const REG={"台灣":["Karencici","劉若英","小球（莊鵑瑛）","滅火器","顏社 K21","田馥甄","鼓鼓 呂思緯","椅子樂團","漁光倒 YuguangFall","美秀集團","麗寶跨年演唱會","浮現祭 Emerge Fest 2027"],
+"日本":["kurayamisaka","Atarayo","noa 乃紫","Mr.Children","米津玄師","YOASOBI","Boris","浮現祭 Emerge Fest 2027"],
+"韓國":["Kep1er","Young K","藝聲","MAMAMOO","TEEN TOP","AAA 頒獎典禮","Stray Kids","T.O.P","Roy Kim","HYUKOH"],
+"歐美":["5 Seconds of Summer","Joji","Bassjackers","Diana Krall","DOMi & JD Beck","Khalid","FKJ","Slowdive","The King's Singers","Andrea Vanzo","Luka Šulić","Nightly","HVOB","Maroon 5","KATSEYE","Damien Rice","Bryan Adams","Periphery","Disturbed"]};
+const REG2={"台灣": ["五香放克 The Spice Cabinet", "話梅鹿", "VOOID & 洪申豪", "老吾老以及人之老 聖誕老人趴", "BK", "修齊", "周治平", "黃奇斌", "甜約翰 Sweet John", "上山", "芒果醬 Mango Jump", "MPMG MUSIC VISION TAIPEI", "FOREVER YOUNG 唱一晚奇妙的歌", "宇宙人", "美秀集團", "南西肯恩", "hue", "康士坦的變化球", "溫室雜草", "王謙 Goatak", "BELISH", "老吾老以及人之老 台中站", "YoungLee", "宇宙人", "魚條 Fish Stick", "桑心男孩俱樂部 SONNIE BOYZ CLUB", "VERA", "Novel Fergus", "skip skip ben ben & 蔡元彰", "魏妙如 X 謝紫若《三千兩百公里》", "雷擎《春之子》", "有待商榷《一起交白卷》", "眼下 Under Eyes × 軟床 gentlebadbad", "雪莉曾 SHAriTseng", "昆蟲白 insecteens", "段芸芸 Cloudie", "聖誕場：王欣茹 × 吳思岑 × 林哲安 × 謝博安", "找朋友一起卡", "Wednesday Waflow", "Yellowbrenda × Krzysztof Zimmermann", "No Pants No Game", "No Pants No Game", "Y2K RAVE VOL.2 千禧音樂派對", "DOJO#12", "椿樂隊", "吳申梅", "蔡旻佑 Evan Yo", "體熊專科十週年股東大會", "《元 元》謝宗霖 × 閻韋伶 × 林理惠 × 謝明諺", "告五人", "蔡依林", "頑童 MJ116", "張震嶽"], "日本": ["名譽傳說", "HITORIE", "SHE'S", "go!go!vanillas", "maya ongaku", "Guiba", "EMI NODA", "bacho & KOTORI", "Moi dix Mois", "Chevon", "格式塔少女 Gestalt Girl", "iri", "Top Barry", "EAZY WINTER 2026", "bacho & KOTORI", "angela", "Riria.", "藍井艾露 EIR AOI", "NEXZ", "MAHIRU", "諏訪ななか", "秘めごと Himegoto", "Koresawa", "SHIROSE", "WHITE JAM", "伊藤美來", "AKINO", "May'n", "小泉萌香", "MYTH & ROID", "古川麦 × 王雁盟", "ADM/IT Taipei 2026：新台嗨舞廳", "Pawnshop Night", "Smoke Machine Night: Wata Igarashi", "Hi-Fi Un!corn", "GLAY", "milet", "絢香 Ayaka"], "韓國": ["Kim Oki", "黃旼炫 Hwang Min Hyun", "SAY MY NAME", "PENTAGON", "MAX CHANGMIN", "FIFTY FIFTY", "ARTMS", "KARD", "AxMxP", "VICTON", "KIM SO WON", "Evaporate 蒸發 pres. Zoonpark", "許南俊 HEO NAM JUN", "張祐榮 Jang Wooyoung", "EVNNE", "VERIVERY", "NCT 127", "MINHO 珉豪", "BOYNEXTDOOR", "JEONGHAN X JOSHUA", "NCT WISH", "IU", "BIGBANG", "TXT", "D.O. 都敬秀", "太妍 TAEYEON"], "其他": ["UN AVEC DEUX", "無常樂 Impermanence", "LAWA", "XinU", "Luci Gang", "PERSES", "92914", "AIMI", "brb.", "日京江羽人 × Mao Nakatsu", "無常樂 IMPERMANENCE《黎明與暮色之間》", "Mango Season Invites DJ Central", "Saint Ludo", "Final NYE 2027: DJ MELL G", "Twilight Rhythm — PRIMA MATERIA 混元凝聲", "RHR", "Hakone Hotspring 6th Anniversary × Popoff Kitchen", "LYDO", "Pawnshop NYE 2027", "TEMPLE PRESENTS: KAAI", "Out & About Vol. 10 (Night)", "鶴蘭音樂祭 BlooD&ArT SP 台北篇", "Out & About Vol. 10 (Day)", "巫啟賢", "草蜢"], "歐美": ["Gareth Gates", "Freya Skye", "Jeff Bernat", "PURE G: DJ Python ⊹ Kia", "ZONA First Anniversary: Ivy Lab", "PURE G: Batu ⊹ Async Figure", "PURE G: Kangding Ray", "Pawnshop meets FOLD", "Pariah", "Arthur Robert & Pink Concrete", "Tori Kelly", "Sophie Powers", "Westlife", "Bruno Mars"]};
+const CLUB=new Set(["Out & About Vol. 10 (Day)", "ADM/IT Taipei 2026：新台嗨舞廳", "Arthur Robert & Pink Concrete", "Bassjackers", "DOJO#12", "Evaporate 蒸發 pres. Zoonpark", "Final NYE 2027: DJ MELL G", "HVOB", "Hakone Hotspring 6th Anniversary × Popoff Kitchen", "LYDO", "Mango Season Invites DJ Central", "No Pants No Game", "Out & About Vol. 10 (Night)", "PURE G: Batu ⊹ Async Figure", "PURE G: DJ Python ⊹ Kia", "PURE G: Kangding Ray", "Pariah", "Pawnshop NYE 2027", "Pawnshop Night", "Pawnshop meets FOLD", "RHR", "Saint Ludo", "Smoke Machine Night: Wata Igarashi", "TEMPLE PRESENTS: KAAI", "Twilight Rhythm — PRIMA MATERIA 混元凝聲", "Y2K RAVE VOL.2 千禧音樂派對", "ZONA First Anniversary: Ivy Lab"]);
+const REGIONS=["台灣","日本","韓國","歐美","其他"];
+SHOWS.forEach((s,i)=>{s.r=Object.keys(REG).filter(k=>REG[k].includes(s.a)).concat(Object.keys(REG2).filter(k=>REG2[k].includes(s.a)));s.r=[...new Set(s.r)];s.club=CLUB.has(s.a);if(!s.r.length)s.r=["其他"]});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const norm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[\s.\-_'’!&,·・✦()（）]/g,"");
+const KEY="tw-gig-radar-artists";
+let artists=[];
+try{artists=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){artists=[]}
+if(!Array.isArray(artists))artists=[];
+const LKEY="tw-gig-radar-listened";
+let listened=new Set();
+try{listened=new Set(JSON.parse(localStorage.getItem(LKEY)||"[]").map(norm))}catch(e){}
+const isFol=a=>!listened.has(norm(a));
+
+function matchOf(show){
+  const cands=[show.a,...show.al,...show.lu].map(norm).filter(Boolean);
+  for(const name of artists){
+    const n=norm(name);if(!n)continue;
+    if(cands.includes(n))return name;
+  }
+  return null;
+}
+const wk=["日","一","二","三","四","五","六"];
+function dayLabel(s){const[y,m,d]=s.d.split("-").map(Number);const w=wk[new Date(y,m-1,d).getDay()];return{m,d,w}}
+function links(a){
+  const q=encodeURIComponent(a);
+  return `<a href="https://kktix.com/events?search=${q}" target="_blank" rel="noopener">KKTIX</a><a href="https://www.songkick.com/search?query=${q}&type=artists" target="_blank" rel="noopener">Songkick</a><a href="https://www.google.com/search?q=${encodeURIComponent(a+" 台灣 演唱會 2026")}" target="_blank" rel="noopener">Google</a>`;
+}
+const today=new Date();today.setHours(0,0,0,0);
+const upcoming=()=>SHOWS.filter(s=>{const[y,m,d]=(s.e?s.d.slice(0,5)+s.e:s.d).split("-").map(Number);return new Date(y,m-1,d)>=today});
+
+const cities=[...new Set(SHOWS.map(s=>s.c))];
+$("city").innerHTML+=cities.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+function fillVenues(){
+  const city=$("city").value,cur=$("venue").value,cnt={};
+  upcoming().filter(s=>!city||s.c===city).forEach(s=>{cnt[s.vk]=(cnt[s.vk]||0)+1});
+  const vs=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
+  $("venue").innerHTML='<option value="">全部場地</option>'+vs.map(v=>`<option value="${esc(v)}">${esc(v)}（${cnt[v]}）</option>`).join("");
+  if(vs.includes(cur))$("venue").value=cur;
+}
+
+function fontOf(name){let x=0;for(const ch of name)x=(x*31+ch.codePointAt(0))>>>0;return "f"+(x%5)}
+const MON3=["JAN.","FEB.","MAR.","APR.","MAY","JUN.","JUL.","AUG.","SEP.","OCT.","NOV.","DEC."];
+function render(){
+  const list=upcoming();
+  const hits=list.map(s=>{const by=matchOf(s);if(by)return{s,by,sim:false};const sb=simOf(s);return sb?{s,by:sb,sim:true}:null}).filter(Boolean);
+  $("hitN").textContent=hits.length;
+  $("hitTxt").textContent=artists.length?"場命中：你追蹤的藝人，或 Last.fm 判定和他們很像的藝人":"打開上方 Spotify 開關，或手動輸入藝人";
+  $("stubs").innerHTML=hits.length?hits.map(({s,by,sim})=>{const[,mm,dd]=s.d.split("-");const q=encodeURIComponent(s.a+" "+s.vk+" 門票");const L=dayLabel(s);return `<article class="tk"><div class="tday"><span class="tm">${MON3[Number(mm)-1]}</span><span class="td">${Number(dd)}</span><span class="tw">週${L.w}</span></div><div class="tinfo"><div class="tfrom">來自 ${esc(s.r.join("・"))}</div><div class="tname">${esc(s.a)}</div><div class="tvenue">${esc(s.vk)}・${esc(s.c)}${s.e?`・至 ${esc(s.e.replace("-","/"))}`:""}${s.t?`・${esc(s.t)}`:""}</div><div class="twhy">${sim?"像你追蹤的 ":"你追蹤 "}${esc(by)}</div></div><a class="carrow" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener" aria-label="查 ${esc(s.a)} 的票券資訊">↗</a></article>`}).join(""):`<div class="sempty">${artists.length?"目前清單裡沒有你追蹤的藝人來台。":"打開上方 Spotify 開關，或手動輸入藝人。"}</div>`;
+  const hitSet=new Set(hits.map(x=>x.s));
+  const hitNames=new Set(hits.filter(x=>!x.sim).map(x=>norm(x.by)));
+  $("chips").innerHTML=artists.slice(0,200).map(a=>`<span class="chip${hitNames.has(norm(a))?" hit":""}">${esc(a)}</span>`).join("");
+  $("nA").textContent=artists.length?`名單共 ${artists.length} 位藝人，只存在這個瀏覽器。`:"";
+  const city=$("city").value,genre=$("genre").value,region=origin,venue=$("venue").value,q=norm($("q").value),only=$("onlyHit").checked;
+  const rows=list.filter(s=>(!city||s.c===city)&&(!venue||s.vk===venue)&&(!genre||(genre==="club")===s.club)&&(!region||s.r.includes(region))&&(!q||norm(s.a+s.al.join("")+s.lu.join("")+s.v).includes(q))&&(!only||hitSet.has(s)));
+  const byM={};rows.forEach(s=>{const k=s.d.slice(0,7);(byM[k]=byM[k]||[]).push(s)});
+  $("list").innerHTML=Object.keys(byM).length?Object.entries(byM).map(([k,arr])=>{const[y,m]=k.split("-");return `<section class="month"><h3>${y}・${Number(m)}月</h3>${arr.map(s=>{const L=dayLabel(s);return `<div class="show${hitSet.has(s)?" hit":""}"><div class="d">${L.m}/${L.d}<small>週${L.w}${s.e?` – ${esc(s.e.replace("-","/"))}`:""}</small></div><div><div class="from">來自 ${esc(s.r.join("・"))}${s.club?" ・ 電子／Club":""}</div><div class="n">${esc(s.a)}</div><div class="m">${esc(s.v)}・${esc(s.c)}${s.t?`・${esc(s.t)}`:""}</div>${s.lu.length?`<div class="m">陣容：${esc(s.lu.join("、"))}</div>`:""}</div><div class="links">${links(s.a)}</div></div>`}).join("")}</section>`}).join(""):`<div class="empty">沒有符合的場次。</div>`;
+}
+function setArtists(arr,lis){
+  if(lis){listened=new Set([...lis].map(norm));try{localStorage.setItem(LKEY,JSON.stringify([...lis]))}catch(e){}}
+  const seen=new Set();artists=[];
+  for(const a of arr){const t=String(a).trim();const k=norm(t);if(t&&k&&!seen.has(k)){seen.add(k);artists.push(t)}}
+  try{localStorage.setItem(KEY,JSON.stringify(artists))}catch(e){}
+  render();
+}
+const SPK="gig-radar-spotify";
+let spNames=[];try{spNames=JSON.parse(localStorage.getItem(SPK)||"[]")}catch(e){}
+const setSw=on=>{const b=$("spBtn");b.classList.toggle("on",on);b.setAttribute("aria-checked",on?"true":"false")};
+setSw(spNames.length>0);
+function addManual(){const v=$("names").value;if(!v.trim())return;setArtists([...artists,...v.split(/\n|,|、/)]);$("names").value="";}
+$("saveBtn").addEventListener("click",addManual);
+$("names").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addManual()}});
+$("clearBtn").addEventListener("click",()=>{spNames=[];try{localStorage.removeItem(SPK)}catch(e){}setSw(false);$("spStatus").textContent="";setArtists([])});
+$("city").addEventListener("input",()=>{fillVenues();render()});
+let origin="";
+document.querySelectorAll(".seg").forEach(b=>b.addEventListener("click",()=>{origin=b.dataset.o;document.querySelectorAll(".seg").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});render()}));
+["genre","venue","q","onlyHit"].forEach(id=>$(id).addEventListener("input",render));
+fillVenues();
+
+/* Spotify login (PKCE, no secret) + Last.fm similar artists */
+const CFG={
+  clientId:"728cf3c288664665b542d97047578b7d",
+  lastfm:"b401af3a92ee216456f2e637bc0a2686",
+  redirect:location.hostname==="kon7211111.github.io"?"https://kon7211111.github.io/gig-radar/":location.origin+location.pathname
+};
+const SIMK="gig-radar-similar";
+let SIM={};try{SIM=JSON.parse(localStorage.getItem(SIMK)||"{}")}catch(e){SIM={}}
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rand=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const SKIP=new Set(["AAA 頒獎典禮"]);
+function performers(){
+  const map=new Map();
+  for(const s of upcoming()){
+    if(SKIP.has(s.a))continue;
+    const items=s.lu.length?s.lu.map(n=>({label:n,q:n,c:[norm(n)]})):[{label:s.a,q:s.a.replace(/[（）()《》]/g," ").trim(),c:[s.a,...s.al].map(norm)}];
+    for(const it of items){if(!map.has(it.c[0]))map.set(it.c[0],it)}
+  }
+  return [...map.values()];
+}
+async function login(){
+  const verifier=rand(64),state=rand(16);
+  const challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
+  sessionStorage.setItem("gr-pkce",JSON.stringify({verifier,state}));
+  const u=new URL("https://accounts.spotify.com/authorize");
+  u.search=new URLSearchParams({response_type:"code",client_id:CFG.clientId,scope:"user-follow-read user-top-read",redirect_uri:CFG.redirect,state,code_challenge_method:"S256",code_challenge:challenge});
+  location.href=u.href;
+}
+async function spGet(url,token){
+  for(let i=0;i<5;i++){
+    const r=await fetch(url,{headers:{Authorization:"Bearer "+token}});
+    if(r.status===429){await sleep(Math.min(30,Number(r.headers.get("retry-after")||2))*1000);continue}
+    if(r.status===403)throw new Error("Spotify 拒絕讀取（403）：到 Spotify 開發者後台 → User Management 把你的 Spotify email 加進去。");
+    if(!r.ok)throw new Error("Spotify 讀取失敗（"+r.status+"）");
+    return r.json();
+  }
+  throw new Error("Spotify 要求稍後再試。");
+}
+async function finishLogin(code,state){
+  const st=$("spStatus"),b=$("spBtn");
+  let p=null;try{p=JSON.parse(sessionStorage.getItem("gr-pkce")||"null")}catch(e){}
+  sessionStorage.removeItem("gr-pkce");
+  history.replaceState(null,"",location.pathname+location.hash);
+  if(!p||p.state!==state){st.className="status err";st.textContent="登入逾時，請再打開一次開關。";return}
+  b.classList.add("busy");setSw(true);st.className="status";st.textContent="讀取你在 Spotify 追蹤的藝人…";
+  try{
+    const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:CFG.redirect,client_id:CFG.clientId,code_verifier:p.verifier})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error("Spotify 登入失敗："+(j.error_description||j.error||r.status));
+    const token=j.access_token,fol=[];
+    let url="https://api.spotify.com/v1/me/following?type=artist&limit=50";
+    while(url){const d=await spGet(url,token);fol.push(...d.artists.items.map(a=>a.name));st.textContent=`讀取追蹤藝人 ${fol.length} / ${d.artists.total}`;url=d.artists.next}
+    let top=[];try{top=(await spGet("https://api.spotify.com/v1/me/top/artists?limit=50&time_range=medium_term",token)).items.map(a=>a.name)}catch(e){}
+    const folSet=new Set(fol.map(norm));
+    const lis=top.filter(a=>!folSet.has(norm(a)));
+    const old=new Set(spNames.map(norm));
+    spNames=[...fol,...lis];try{localStorage.setItem(SPK,JSON.stringify(spNames))}catch(e){}
+    setArtists([...artists.filter(a=>!old.has(norm(a))),...spNames],lis);
+    st.textContent=`讀到 ${fol.length} 組追蹤藝人`+(lis.length?`＋${lis.length} 組常聽`:"")+"。接著用 Last.fm 找相似藝人…";
+    await findSimilar();
+  }catch(e){setSw(spNames.length>0);st.className="status err";st.textContent=e.message}
+  b.classList.remove("busy");
+}
+async function findSimilar(){
+  const st=$("spStatus");
+  if(!artists.length)return;
+  const list=performers(),WEEK=7*864e5;let done=0,fails=0;
+  async function one(it){
+    const key=it.c[0];
+    let names=SIM[key]&&Date.now()-SIM[key].t<WEEK?SIM[key].n:null;
+    if(!names){
+      try{
+        const u=new URL("https://ws.audioscrobbler.com/2.0/");
+        u.search=new URLSearchParams({method:"artist.getsimilar",artist:it.q,autocorrect:"1",limit:"100",api_key:CFG.lastfm,format:"json"});
+        const r=await fetch(u);const j=await r.json();
+        names=(j.similarartists&&j.similarartists.artist||[]).map(a=>a.name);
+        SIM[key]={t:Date.now(),n:names};
+      }catch(e){fails++;names=[]}
+    }
+    done++;if(done%10===0||done===list.length)st.textContent=`Last.fm 相似藝人比對 ${done}/${list.length}`;
+  }
+  for(let i=0;i<list.length;i+=4){await Promise.all(list.slice(i,i+4).map(one));await sleep(250)}
+  try{localStorage.setItem(SIMK,JSON.stringify(SIM))}catch(e){}
+  render();
+  const n=Number($("hitN").textContent)||0;
+  st.className="status";st.textContent=`完成：命中 ${n} 場（含 Last.fm 相似藝人）。`+(fails?`${fails} 組查詢失敗。`:"");
+}
+function simOf(show){
+  if(!artists.length)return null;
+  const mine=new Map(artists.map(a=>[norm(a),a]));
+  const keys=show.lu.length?show.lu.map(norm):[norm(show.a)];
+  for(const k of keys){const e=SIM[k];if(!e)continue;for(const n of e.n){const m=mine.get(norm(n));if(m)return m}}
+  return null;
+}
+$("spBtn").addEventListener("click",()=>{
+  const st=$("spStatus"),b=$("spBtn");st.className="status";
+  if(b.classList.contains("busy"))return;
+  if(b.classList.contains("on")){const sp=new Set(spNames.map(norm));spNames=[];try{localStorage.removeItem(SPK)}catch(e){}setSw(false);st.textContent="已關閉 Spotify 比對。";setArtists(artists.filter(a=>!sp.has(norm(a))),[]);return}
+  setSw(true);st.textContent="前往 Spotify 登入…";login();
+});
+{const q=new URLSearchParams(location.search);
+ if(q.has("error")){history.replaceState(null,"",location.pathname);$("spStatus").className="status err";$("spStatus").textContent="Spotify 沒有授權："+q.get("error")}
+ else if(q.has("code"))finishLogin(q.get("code"),q.get("state"));}
+const MK="gig-radar-mode";const modeBtn=$("modeBtn");const markImg=document.querySelector(".ghero .mark");
+function setMode(m){const light=m==="light";document.documentElement.classList.toggle("light",light);modeBtn.textContent=light?"DARK":"LIGHT";modeBtn.setAttribute("aria-label",light?"切換成黑底":"切換成白底");if(markImg)markImg.src=light?"wordmark-light.webp":"wordmark.webp";try{localStorage.setItem(MK,light?"light":"dark")}catch(e){}}
+let mode0="dark";try{mode0=localStorage.getItem(MK)||"dark"}catch(e){}
+setMode(mode0);
+modeBtn.addEventListener("click",()=>setMode(document.documentElement.classList.contains("light")?"dark":"light"));
+render();
+}
+</script>
+</body>
+</html>
