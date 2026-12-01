@@ -11,6 +11,7 @@
 :root{color-scheme:dark;--bg:#000;--ink:#f2f1ec;--mute:#8e8d87;--soft:#c9c8c3;--line:#2b2b29;--rule:#f2f1ec;--lime:#c6ff1a;--pink:#ff4fa8;--cov:#0d0d0d;--cov2:#1c1c1b}
 html.light{color-scheme:light;--bg:#fff;--ink:#0b0b0b;--mute:#6b6a65;--soft:#44433f;--line:#dcdcd6;--rule:#0b0b0b;--lime:#4f6e00;--pink:#d1006a;--cov:#f1f1ee;--cov2:#e2e2dd}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Inter","Noto Sans TC",system-ui,sans-serif;overflow-x:clip;transition:background-color .4s ease,color .4s ease}
@@ -52,6 +53,21 @@ html.light .toggle{background:linear-gradient(180deg,#e4e4e0,#c9c9c4);box-shadow
 .gmanual input::placeholder{color:var(--mute)}
 .gbtn{font:500 11px "Inter",sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:0 18px;border:0;border-left:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
 .gbtn:hover{background:var(--ink);color:var(--bg)}
+.ownlnk{display:inline-block;margin-top:6px;font:500 11.5px "Inter","Noto Sans TC",sans-serif;letter-spacing:.08em;background:none;border:0;border-bottom:1px solid var(--mute);color:var(--soft);padding:3px 0;cursor:pointer}
+.ownlnk:hover,.ownlnk[aria-expanded=true]{color:var(--lime);border-bottom-color:var(--lime)}
+.own{margin-top:12px;border:1px solid var(--line);padding:14px 14px 8px;animation:in .3s ease both}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+.steps li>b{width:30px;height:30px;border-radius:50%;border:1px solid var(--mute);display:grid;place-items:center;font:italic 400 14px/1 "Instrument Serif",serif;color:var(--mute);transition:.3s ease}
+.steps li.done>b{background:var(--lime);border-color:var(--lime);color:#000;font-size:0}
+.steps li.done>b::before{content:"✓";font:700 13px/1 "Inter",sans-serif}
+.steps p{margin:4px 0 8px;font-size:13px;line-height:1.5;color:var(--soft)}
+.steps em{font-style:normal;color:var(--ink);font-weight:600}
+.sbtn{display:inline-block;font:500 11px "Inter","Noto Sans TC",sans-serif;letter-spacing:.12em;padding:7px 12px;border:1px solid var(--rule);background:transparent;color:inherit;text-decoration:none;cursor:pointer}
+.sbtn:hover{background:var(--ink);color:var(--bg)}
+.steps code{display:block;margin-top:6px;font:11px/1.4 ui-monospace,Consolas,monospace;color:var(--mute);overflow-wrap:anywhere}
+.gmanual.cid{margin-top:0}
+.gmanual.cid input{font:13px ui-monospace,Consolas,monospace;letter-spacing:.02em}
 
 /* ---- section heads ---- */
 .band{padding:clamp(34px,5vw,64px) 0 0}
@@ -203,6 +219,15 @@ html.light .g-spot{background:radial-gradient(circle 150px at var(--x) var(--y),
         </div>
         <p class="gnote">Link your Spotify<br>to sync your listening<br>with live shows.</p>
         <p class="status" id="spStatus"></p>
+        <button class="ownlnk" id="ownBtn" type="button" aria-expanded="false" aria-controls="ownPanel">不在名單？用自己的 Spotify App →</button>
+        <div class="own" id="ownPanel" hidden>
+          <ol class="steps">
+            <li id="st1"><b aria-hidden="true">01</b><div><p>打開 Spotify 開發者後台，按 <em>Create app</em>。名稱隨便填，API 勾 <em>Web API</em>。</p><a class="sbtn" id="dashLnk" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">打開後台 ↗</a></div></li>
+            <li id="st2"><b aria-hidden="true">02</b><div><p>Redirect URIs 欄位貼上這串，按 Add，再按 Save。</p><button class="sbtn" id="copyUri" type="button">複製 Redirect URI</button><code id="uriTxt"></code></div></li>
+            <li id="st3"><b aria-hidden="true">03</b><div><p>把 App 頁面上的 <em>Client ID</em> 貼進來，按 Login。</p><div class="gmanual cid"><label for="cidIn" class="vh">Client ID</label><input id="cidIn" type="text" placeholder="32 位英數字" maxlength="40" autocomplete="off" spellcheck="false"><button class="gbtn" id="cidGo" type="button">Login</button></div><p class="status" id="cidMsg"></p></div></li>
+          </ol>
+          <button class="ownlnk" id="cidReset" type="button" hidden>改回網站預設 App</button>
+        </div>
         <div class="gmanual">
           <label for="names" class="vh">手動加入藝人，多位用逗號隔開</label>
           <input id="names" type="text" placeholder="Enter artist manually..." autocomplete="off">
@@ -619,6 +644,42 @@ const CFG={
   clientId:"728cf3c288664665b542d97047578b7d",
   redirect:location.hostname==="kon7211111.github.io"?"https://kon7211111.github.io/gig-radar/":location.origin+location.pathname
 };
+/* 不在名單的人：用自己建的 Spotify App（Client ID 只存在這個瀏覽器） */
+const OWNK="gig-radar-own-cid",CID_RE=/^[0-9a-f]{32}$/i;
+let ownCid=load(OWNK,"");if(!CID_RE.test(ownCid))ownCid="";
+const curCid=()=>ownCid||CFG.clientId;
+function openOwn(open=true){$("ownPanel").hidden=!open;$("ownBtn").setAttribute("aria-expanded",open)}
+function syncOwn(){
+  $("cidReset").hidden=!ownCid;
+  $("ownBtn").textContent=ownCid?`使用你自己的 App（…${ownCid.slice(-4)}）→`:"不在名單？用自己的 Spotify App →";
+  if(ownCid){$("cidIn").value=ownCid;["st1","st2","st3"].forEach(id=>$(id).classList.add("done"))}
+}
+$("uriTxt").textContent=CFG.redirect;
+$("ownBtn").addEventListener("click",()=>openOwn($("ownPanel").hidden));
+$("dashLnk").addEventListener("click",()=>$("st1").classList.add("done"));
+$("copyUri").addEventListener("click",async()=>{
+  const b=$("copyUri");
+  try{await navigator.clipboard.writeText(CFG.redirect);b.textContent="已複製 ✓"}
+  catch(e){const r=document.createRange();r.selectNodeContents($("uriTxt"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="已選取，按 Ctrl+C"}
+  $("st2").classList.add("done");setTimeout(()=>{b.textContent="複製 Redirect URI"},2200);
+});
+$("cidIn").addEventListener("input",()=>{
+  const v=$("cidIn").value.trim(),m=$("cidMsg");m.className="status";
+  if(!v){m.textContent="";$("st3").classList.remove("done");return}
+  if(CID_RE.test(v)){m.textContent="格式正確，按 Login。";$("st3").classList.add("done")}
+  else{m.className="status err";m.textContent=`Client ID 是 32 位英數字，目前 ${v.length} 位。`;$("st3").classList.remove("done")}
+});
+function cidLogin(){
+  const v=$("cidIn").value.trim();
+  if(!CID_RE.test(v)){$("cidMsg").className="status err";$("cidMsg").textContent="請貼上 32 位英數字的 Client ID。";return}
+  ownCid=v;save(OWNK,v);syncOwn();
+  setSw(true);$("spStatus").className="status";$("spStatus").textContent="用你的 App 前往 Spotify 登入…";login();
+}
+$("cidGo").addEventListener("click",cidLogin);
+$("cidIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();cidLogin()}});
+$("cidReset").addEventListener("click",()=>{ownCid="";try{localStorage.removeItem(OWNK)}catch(e){}$("cidIn").value="";$("cidMsg").textContent="";["st1","st2","st3"].forEach(id=>$(id).classList.remove("done"));syncOwn();$("spStatus").className="status";$("spStatus").textContent="已改回網站預設 App。"});
+syncOwn();
+const denied=()=>ownCid?"Spotify 拒絕讀取（403）：請確認是用建立這個 App 的同一個 Spotify 帳號登入，且 App 有勾 Web API。":"你的 Spotify 帳號不在這個網站的名單裡。用下面「自己的 Spotify App」3 步就能登入。";
 /* 清掉舊版留下的「常聽但沒追蹤」與相似藝人快取 */
 try{localStorage.removeItem("gig-radar-similar");localStorage.removeItem("gig-radar-similar-v2")}catch(e){}
 const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -627,16 +688,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function login(){
   const verifier=rand(64),state=rand(16);
   const challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
-  sessionStorage.setItem("gr-pkce",JSON.stringify({verifier,state}));
+  const cid=curCid();
+  sessionStorage.setItem("gr-pkce",JSON.stringify({verifier,state,cid}));
   const u=new URL("https://accounts.spotify.com/authorize");
-  u.search=new URLSearchParams({response_type:"code",client_id:CFG.clientId,scope:"user-follow-read",redirect_uri:CFG.redirect,state,code_challenge_method:"S256",code_challenge:challenge});
+  u.search=new URLSearchParams({response_type:"code",client_id:cid,scope:"user-follow-read",redirect_uri:CFG.redirect,state,code_challenge_method:"S256",code_challenge:challenge});
   location.href=u.href;
 }
 async function spGet(url,token){
   for(let i=0;i<5;i++){
     const r=await fetch(url,{headers:{Authorization:"Bearer "+token}});
     if(r.status===429){await sleep(Math.min(30,Number(r.headers.get("retry-after")||2))*1000);continue}
-    if(r.status===403)throw new Error("Spotify 拒絕讀取（403）：到 Spotify 開發者後台 → User Management 把你的 Spotify email 加進去。");
+    if(r.status===403){const e=new Error(denied());e.denied=true;throw e}
     if(!r.ok)throw new Error("Spotify 讀取失敗（"+r.status+"）");
     return r.json();
   }
@@ -650,9 +712,9 @@ async function finishLogin(code,state){
   if(!p||p.state!==state){st.className="status err";st.textContent="登入逾時，請再打開一次開關。";return}
   b.classList.add("busy");setSw(true);st.className="status";st.textContent="讀取你在 Spotify 追蹤的藝人…";
   try{
-    const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:CFG.redirect,client_id:CFG.clientId,code_verifier:p.verifier})});
+    const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:CFG.redirect,client_id:p.cid||curCid(),code_verifier:p.verifier})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error("Spotify 登入失敗："+(j.error_description||j.error||r.status));
+    if(!r.ok){const e=new Error("Spotify 登入失敗："+(j.error_description||j.error||r.status)+(ownCid?"（檢查 Client ID 和 Redirect URI 是否正確）":""));e.denied=!!ownCid;throw e}
     const token=j.access_token,fol=[];
     let url="https://api.spotify.com/v1/me/following?type=artist&limit=50";
     while(url){const d=await spGet(url,token);fol.push(...d.artists.items.map(a=>a.name));st.textContent=`讀取追蹤藝人 ${fol.length} / ${d.artists.total}`;url=d.artists.next}
@@ -660,7 +722,7 @@ async function finishLogin(code,state){
     spNames=fol;try{localStorage.setItem(SPK,JSON.stringify(spNames))}catch(e){}
     setArtists([...artists.filter(a=>!old.has(norm(a))),...spNames],[]);
     st.textContent=`讀到 ${fol.length} 組追蹤藝人，其中 ${$("hitN").textContent} 場要來台。`;
-  }catch(e){setSw(spNames.length>0);st.className="status err";st.textContent=e.message}
+  }catch(e){setSw(spNames.length>0);st.className="status err";st.textContent=e.message;if(e.denied)openOwn(true)}
   b.classList.remove("busy");
 }
 $("spBtn").addEventListener("click",()=>{
@@ -670,7 +732,7 @@ $("spBtn").addEventListener("click",()=>{
   setSw(true);st.textContent="前往 Spotify 登入…";login();
 });
 {const q=new URLSearchParams(location.search);
- if(q.has("error")){history.replaceState(null,"",location.pathname);$("spStatus").className="status err";$("spStatus").textContent="Spotify 沒有授權："+q.get("error")}
+ if(q.has("error")){history.replaceState(null,"",location.pathname);$("spStatus").className="status err";$("spStatus").textContent="Spotify 沒有授權："+q.get("error")+"。如果不在網站名單裡，可以用自己的 Spotify App 登入。";openOwn(true)}
  else if(q.has("code"))finishLogin(q.get("code"),q.get("state"));}
 
 const MK="gig-radar-mode";const modeBtn=$("modeBtn");const markImg=document.querySelector(".ghero .mark");
