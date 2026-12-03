@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>來台演出雷達</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Instrument+Serif:ital@0;1&family=Inter:ital,wght@0,300..900;1,300..900&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap">
@@ -113,7 +113,7 @@ html.light .toggle{background:linear-gradient(180deg,#e4e4e0,#c9c9c4);box-shadow
 .ib.fav.on{color:var(--pink)}
 .ib.got.on{color:#000;background:var(--lime)}
 .cov.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1);transition:filter .3s ease}
-.cov.ph:hover img,.cov.ph:focus-visible img{filter:none}
+.cov.ph:hover img,.cov.ph:focus-visible img,.cov.ph.tint img{filter:none}
 .cov.ph .pl{z-index:1}
 .credit{font:500 10px "Inter",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:6px 0 0}
 .wempty{grid-column:1/-1;font:italic 400 22px/1.4 "Instrument Serif","Noto Sans TC",serif;color:var(--mute);padding:10px 0}
@@ -201,13 +201,178 @@ html.light .g-spot{background:radial-gradient(circle 150px at var(--x) var(--y),
 @media(max-width:860px){.ghero{grid-template-columns:minmax(0,1fr)}.vrule{display:none}.ghero .mark{max-width:480px}.wall{grid-template-columns:repeat(3,minmax(0,1fr))}.gridv{grid-template-columns:repeat(2,minmax(0,1fr))}
 .thead{display:none}.row{grid-template-columns:78px minmax(0,1fr) auto;gap:6px 12px}.rv{grid-column:2}.rc{display:none}.rx{grid-row:1/span 2;grid-column:3}}
 @media(max-width:520px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.gridv{grid-template-columns:minmax(0,1fr)}.navl{gap:14px}}
+
+/* ---- desktop: mobile-only pieces stay out of the way ---- */
+.ni{display:none}
+.ftog{display:none}
+.fpanel{display:contents}
+.filters .sbox{order:1}
+.filters .ck{order:2}
+.rcx{display:none}
+
+/* ================= MOBILE (≤768px) ================= */
+@media(max-width:768px){
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  /* top: only the mode switch, top-right */
+  .topnav{justify-content:flex-end;padding:12px 0 2px}
+  /* bottom tab bar */
+  .navl{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:var(--bg);border-top:1px solid var(--rule);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);transition:background-color .4s ease}
+  .navl a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 0;font-size:9.5px;letter-spacing:.18em;-webkit-tap-highlight-color:transparent;transition:color .2s ease,transform .15s ease}
+  .navl a:hover{letter-spacing:.18em}
+  .navl a::after{top:-1px;bottom:auto;left:28%;right:28%;height:2px}
+  .navl a:active{transform:scale(.9)}
+  .ni{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+  /* hero */
+  .ghero{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 0 20px}
+  .ghero .mark{max-width:none}
+  .vrule{display:none}
+  .gconnect{max-width:none}
+  .gcrow{justify-content:space-between;gap:16px}
+  .gnote{margin-top:6px}
+  .status{margin-top:4px}
+  .gmanual{margin-top:10px}
+  .gmanual input{min-height:44px;font-size:16px}
+  .gbtn{min-width:72px}
+  /* section heads: title on its own line, meta below */
+  .band{padding-top:32px}
+  .sechead{gap:8px 14px;align-items:center}
+  .sechead h2{flex:1 0 100%;font-size:clamp(32px,9vw,36px)}
+  .sechead:hover h2{letter-spacing:-.01em}
+  .sechead:hover h2 .zh{letter-spacing:.2em;color:var(--mute)}
+  .sechead:hover .cnt b{transform:none}
+  .sechead h2:active{letter-spacing:.03em;transition-duration:.15s}
+  .manage{min-height:44px}
+  .viewsw button{min-height:40px;padding:0 14px}
+  /* record wall: swipe row */
+  .wall{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:42%;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * max(4vw,16px));padding:20px max(4vw,16px) 6px;scroll-padding-inline:max(4vw,16px)}
+  .wall::-webkit-scrollbar{display:none}
+  .wall:has(.wempty){display:block}
+  .rec{scroll-snap-align:start}
+  .cov:hover{transform:none;box-shadow:none}
+  .cov:active{transform:scale(.97)}
+  .cov .pl{opacity:1;transform:none}
+  .acts{margin-left:-10px}
+  /* months */
+  .months{gap:0;padding-top:10px}
+  .months button{min-height:44px;padding:0 12px}
+  /* filters: search + expandable panel */
+  .filters{gap:10px;padding:12px 0}
+  .filters .sbox{order:0;flex:1 1 auto;max-width:none;min-height:44px}
+  .sbox input{font-size:16px}
+  .ftog{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 14px;font:500 11px "Inter","Noto Sans TC",sans-serif;letter-spacing:.14em;background:none;color:var(--ink);border:1px solid var(--line);cursor:pointer}
+  .ftog::after{content:"";width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s ease}
+  .ftog[aria-expanded=true]{border-color:var(--lime);color:var(--lime)}
+  .ftog[aria-expanded=true]::after{transform:translateY(1px) rotate(-135deg)}
+  .ftog span:not(:empty){color:var(--pink)}
+  .fpanel{display:none;flex:1 0 100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;padding:4px 0 2px}
+  .filters.open .fpanel{display:grid}
+  .fl{flex-direction:column;align-items:stretch;gap:2px}
+  .fl select{max-width:none;width:100%;min-height:44px;font-size:16px}
+  .ck{min-height:44px}
+  .ck input{width:18px;height:18px}
+  /* list rows: date | artist, venue, city, actions */
+  .row{grid-template-columns:70px minmax(0,1fr);gap:3px 14px;align-items:start;padding:14px 0 6px}
+  .row .rd{grid-row:1/span 4;padding-top:2px}
+  .rd small{display:block;margin:5px 0 0}
+  .row .ra,.row .rv,.row .rc,.row .rx{grid-column:2}
+  .row .rc{display:block;grid-row:auto;font-size:12px;color:var(--mute)}
+  .row .rx{grid-row:auto;justify-content:flex-start;margin-left:-10px}
+  .ib{width:44px;height:44px;font-size:17px}
+  .ib:active{transform:scale(.86)}
+  .ib{transition:transform .12s ease}
+  /* grid cards */
+  .gridv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tc{padding:12px 10px 4px;min-height:0}
+  .tc .rd{font-size:26px}
+  .tc .ra{font-size:13.5px}
+  .tc .rx{margin-left:-10px;flex-wrap:wrap}
+  .foot{margin-top:40px;padding-bottom:20px}
+}
+/* ---- mobile, round 2: denser, same look ---- */
+@media(max-width:768px){
+  body{padding-bottom:calc(60px + env(safe-area-inset-bottom) + 12px)}
+  /* INDEX: tighter Spotify block */
+  .ghero{gap:10px;padding-bottom:16px}
+  .gconnect h2 br,.gnote br{display:none}
+  .gconnect h2{font-size:15px;letter-spacing:.2em;white-space:nowrap}
+  .toggle{width:77px;height:37px}
+  .toggle::after{top:4px;left:4px;width:29px;height:29px}
+  .toggle.on::after{transform:translateX(40px)}
+  .toggle.on,html.light .toggle.on{box-shadow:inset 0 2px 4px rgba(255,255,255,.7),inset 0 -3px 6px rgba(0,0,0,.18),0 0 20px rgba(198,255,26,.5)}
+  .gnote{font-size:9.5px;line-height:1.6;letter-spacing:.12em;margin-top:6px}
+  .status:empty{min-height:0;margin:0}
+  .gmanual{margin-top:8px}
+  /* MY RADAR: title + count on one line, credit under the covers */
+  .band{padding-top:26px}
+  #my-radar .wrap{display:flex;flex-direction:column}
+  #my-radar .sechead h2{flex:0 0 auto}
+  #my-radar .sechead{align-items:baseline;padding-bottom:6px}
+  #my-radar .manage{min-height:36px}
+  .mlong{display:none}
+  .sub{margin-top:8px}
+  #my-radar .wall{order:4;padding-top:14px;padding-bottom:0}
+  #my-radar .credit{order:5;margin-top:2px}
+  .wempty{padding:4px 0 0;font-size:19px}
+  /* GIG INDEX: tight header, search + filter above months */
+  #calendar .wrap{display:flex;flex-direction:column}
+  #calendar .sechead{gap:2px 14px;padding-bottom:8px}
+  #calendar .sechead h2{margin-bottom:2px}
+  .viewsw button{min-height:36px}
+  #calendar .filters{order:1;padding:10px 0 4px;border-bottom:0}
+  #calendar .filters .sbox{flex:1 1 0;width:0}
+  .sbox input{width:100%}
+  #calendar .months{order:2;padding-top:0;border-bottom:1px solid var(--line)}
+  #list{order:3}
+  #calendar .foot{order:4}
+  .yl{display:none}
+  .months button{min-height:42px;padding:0 11px}
+  .mh{margin-top:20px;padding-bottom:6px}
+  .mh h3{font-size:30px}
+  /* rows: date | artist / venue / city・region / actions (right) */
+  .row{gap:2px 12px;padding:12px 0 2px}
+  .rv small{display:none}
+  .rv{font-size:13px}
+  .row .rc{font-size:12px}
+  .rcx{display:inline}
+  .row .rx{justify-content:flex-end;margin:0 -10px 0 0}
+  .rd small{margin-top:4px}
+  /* bottom bar: lime when active */
+  .navl a{min-height:60px;padding:8px 0 6px;color:var(--mute);transition:color .2s ease,transform .15s ease}
+  .navl a.on{color:var(--lime)}
+  .navl a::after{transition:transform .2s ease}
+  .ni{transition:transform .2s ease}
+  .navl a.on .ni{transform:translateY(-1px)}
+}
+/* ---- mobile, round 3: final details ---- */
+@media(max-width:768px){
+  .cov.ph img{transition:filter .45s ease}
+  /* My Radar: less air between the action buttons and the photo credit */
+  #my-radar .acts{margin-top:2px}
+  #my-radar .credit{margin-top:-8px}
+  /* GRID cards */
+  .gridv{align-items:stretch}
+  .tc{position:relative;gap:2px;padding:10px 10px 0}
+  .tc .rd{font-size:24px}
+  .tc .rd small{display:inline;margin:0 0 0 6px;vertical-align:3px}
+  .tc .rd em{margin-top:2px}
+  .tc .ra{margin-top:4px}
+  .tc .rv small{display:block;margin-top:1px}
+  .tc .rx{margin-top:auto;padding-top:2px}
+  .tc .me{position:absolute;top:10px;right:10px;width:22px;height:22px;margin:0;padding:0;border:0;overflow:hidden;white-space:nowrap;text-indent:100%;color:transparent;background:var(--pink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4.8'/%3E%3Cpath d='M12 12l6.4-6.4'/%3E%3Ccircle cx='12' cy='12' r='1' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4.8'/%3E%3Cpath d='M12 12l6.4-6.4'/%3E%3Ccircle cx='12' cy='12' r='1' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat}
+  .tc.hit .rd{padding-right:28px}
+}
+@media(max-width:359px){
+  .gridv{grid-template-columns:minmax(0,1fr)}
+  .gconnect h2{font-size:13px;letter-spacing:.16em}
+  .wall{grid-auto-columns:46%}
+}
 </style>
 </head>
 <body>
 <header class="hero" id="index">
   <div class="wrap">
     <nav class="topnav" aria-label="頁面導覽">
-      <div class="navl"><a href="#index" class="on">INDEX</a><a href="#calendar">CALENDAR</a><a href="#my-radar">MY RADAR</a></div>
+      <div class="navl"><a href="#index" class="on"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>INDEX</span></a><a href="#calendar"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>CALENDAR</span></a><a href="#my-radar"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg><span>MY RADAR</span></a></div>
       <button class="modebtn" id="modeBtn" type="button" aria-label="切換成白底">LIGHT</button>
     </nav>
     <div class="ghero">
@@ -215,10 +380,10 @@ html.light .g-spot{background:radial-gradient(circle 150px at var(--x) var(--y),
       <div class="vrule" aria-hidden="true"></div>
       <div class="gconnect">
         <div class="gcrow">
-          <h2>CONNECT<br>SPOTIFY</h2>
+          <h2>CONNECT<br> SPOTIFY</h2>
           <button class="toggle" id="spBtn" type="button" role="switch" aria-checked="false" aria-label="連接 Spotify，比對我追蹤的藝人"></button>
         </div>
-        <p class="gnote">Link your Spotify<br>to sync your listening<br>with live shows.</p>
+        <p class="gnote">Link your Spotify<br> to sync your listening<br> with live shows.</p>
         <p class="status" id="spStatus"></p>
         <div class="gmanual">
           <label for="names" class="vh">手動加入藝人，多位用逗號隔開</label>
@@ -235,7 +400,7 @@ html.light .g-spot{background:radial-gradient(circle 150px at var(--x) var(--y),
     <div class="sechead">
       <h2 id="radarH">My Radar</h2>
       <span class="cnt"><b id="hitN" aria-live="polite">0</b>SIGNALS</span>
-      <button class="manage push" id="manageBtn" type="button" aria-expanded="false" aria-controls="mgr">管理我的藝人 <span id="artN"></span> ↗</button>
+      <button class="manage push" id="manageBtn" type="button" aria-expanded="false" aria-controls="mgr">管理<span class="mlong">我的藝人 </span><span id="artN"></span><span class="mlong"> </span>↗</button>
     </div>
     <p class="sub" id="hitTxt"></p>
     <p class="credit" id="spCredit" hidden>Artist images from Spotify</p>
@@ -259,14 +424,17 @@ html.light .g-spot{background:radial-gradient(circle 150px at var(--x) var(--y),
     <div class="viewsw" role="group" aria-label="檢視方式"><button type="button" data-v="list" class="on" aria-pressed="true">LIST</button><button type="button" data-v="grid" aria-pressed="false">GRID</button></div>
   </div>
   <div class="months" id="months" role="group" aria-label="月份"></div>
-  <div class="filters">
-    <label class="fl"><span>地區</span><select id="region"><option value="">全部</option><option>台灣</option><option>日本</option><option>韓國</option><option>歐美</option><option>其他</option></select></label>
-    <label class="fl"><span>城市</span><select id="city"><option value="">全部</option></select></label>
-    <label class="fl"><span>類型</span><select id="genre"><option value="">全部</option><option value="live">樂團／現場</option><option value="club">電子／Club</option></select></label>
-    <label class="fl"><span>場地</span><select id="venue"><option value="">全部場地</option></select></label>
+  <div class="filters" id="filters">
     <label class="sbox"><span class="vh">搜尋藝人或場地</span><input type="search" id="q" placeholder="搜尋藝人或場地"></label>
-    <label class="ck"><input type="checkbox" id="onlyHit"> 只看命中</label>
-    <label class="ck"><input type="checkbox" id="onlyFav"> 只看收藏</label>
+    <button class="ftog" id="ftog" type="button" aria-expanded="false" aria-controls="fpanel">篩選<span id="fN"></span></button>
+    <div class="fpanel" id="fpanel">
+      <label class="fl"><span>地區</span><select id="region"><option value="">全部</option><option>台灣</option><option>日本</option><option>韓國</option><option>歐美</option><option>其他</option></select></label>
+      <label class="fl"><span>城市</span><select id="city"><option value="">全部</option></select></label>
+      <label class="fl"><span>類型</span><select id="genre"><option value="">全部</option><option value="live">樂團／現場</option><option value="club">電子／Club</option></select></label>
+      <label class="fl"><span>場地</span><select id="venue"><option value="">全部場地</option></select></label>
+      <label class="ck"><input type="checkbox" id="onlyHit"> 只看命中</label>
+      <label class="ck"><input type="checkbox" id="onlyFav"> 只看收藏</label>
+    </div>
   </div>
   <div id="list"></div>
   <p class="foot">演出清單由 Claude 於 2026/11/30 依新聞、各場館官網與售票整理網站彙整（含 The Wall、Legacy、Zepp、MOONDOG、Clapper Studio 等 livehouse 節目），非完整收錄；日期與售票以主辦單位公告為準。找不到的藝人請用每列的搜尋連結確認。</p>
@@ -580,16 +748,17 @@ function render(){
   $("chips").innerHTML=artists.slice(0,300).map(a=>`<span class="chip${hitNames.has(norm(a))?" hit":""}">${esc(a)}</span>`).join("");
   $("nA").textContent=artists.length?`共 ${artists.length} 位藝人，粉紅色是要來台的。名單只存在這個瀏覽器。`:"還沒有藝人。";
   const city=$("city").value,genre=$("genre").value,region=$("region").value,venue=$("venue").value,q=norm($("q").value),only=$("onlyHit").checked,onlyF=$("onlyFav").checked;
+  {const n=[city,genre,region,venue].filter(Boolean).length+only+onlyF;$("fN").textContent=n?String(n):""}
   const base=list.filter(s=>(!city||s.c===city)&&(!venue||s.vk===venue)&&(!genre||(genre==="club")===s.club)&&(!region||s.r.includes(region))&&(!q||norm(s.a+s.al.join("")+s.lu.join("")+s.v).includes(q))&&(!only||hitSet.has(s))&&(!onlyF||fav.has(kOf(s))||got.has(kOf(s))));
   const ms=[...new Set(base.map(s=>s.d.slice(0,7)))];
   if(mon&&!ms.includes(mon))mon="";
   const mi=ms.indexOf(mon);
-  $("months").innerHTML=`<button type="button" class="ar" data-step="-1" aria-label="上個月" ${mon&&mi>0?"":"disabled"}>‹</button><button type="button" data-mon="" class="${mon?"":"on"}">ALL</button>`+ms.map(k=>{const[y,m]=k.split("-");return `<button type="button" data-mon="${k}" class="${k===mon?"on":""}">${MON3[m-1]} ${y}</button>`}).join("")+`<button type="button" class="ar" data-step="1" aria-label="下個月" ${mi<ms.length-1?"":"disabled"}>›</button>`;
+  $("months").innerHTML=`<button type="button" class="ar" data-step="-1" aria-label="上個月" ${mon&&mi>0?"":"disabled"}>‹</button><button type="button" data-mon="" class="${mon?"":"on"}">ALL</button>`+ms.map(k=>{const[y,m]=k.split("-");return `<button type="button" data-mon="${k}" class="${k===mon?"on":""}">${MON3[m-1]} <span class="yl">${y.slice(0,2)}</span>${y.slice(2)}</button>`}).join("")+`<button type="button" class="ar" data-step="1" aria-label="下個月" ${mi<ms.length-1?"":"disabled"}>›</button>`;
   const rows=mon?base.filter(s=>s.d.slice(0,7)===mon):base;
   const byM={};rows.forEach(s=>{const k=s.d.slice(0,7);(byM[k]=byM[k]||[]).push(s)});
   const one=s=>{const L=dayLabel(s),h=hitSet.has(s);const end=s.e?`<em>– ${esc(s.e.replace("-","."))}</em>`:"";const name=`<div class="ra">${esc(s.a)}${h?`<span class="me">YOUR ARTIST</span>`:""}${newTag(s)}${s.lu.length?`<small>陣容：${esc(s.lu.join("、"))}</small>`:""}</div>`;
     if(view==="grid")return `<article class="tc${h?" hit":""}"><div class="rd">${pad(L.m)}.${pad(L.d)}<small>週${L.w}</small>${end}</div>${name}<div class="rv">${esc(s.vk)}・${esc(s.c)}<small>來自 ${esc(s.r.join("・"))}${s.club?"・電子／Club":""}</small></div><div class="rx">${acts(s)}</div></article>`;
-    return `<div class="row${h?" hit":""}"><div class="rd">${pad(L.m)}.${pad(L.d)}<small>週${L.w}</small>${end}</div>${name}<div class="rv">${esc(s.vk)}<small>來自 ${esc(s.r.join("・"))}${s.club?"・電子／Club":""}</small></div><div class="rc">${esc(s.c)}</div><div class="rx">${acts(s)}</div></div>`};
+    return `<div class="row${h?" hit":""}"><div class="rd">${pad(L.m)}.${pad(L.d)}<small>週${L.w}</small>${end}</div>${name}<div class="rv">${esc(s.vk)}<small>來自 ${esc(s.r.join("・"))}${s.club?"・電子／Club":""}</small></div><div class="rc">${esc(s.c)}<span class="rcx">・${esc(s.r.join("・"))}${s.club?"・Club":""}</span></div><div class="rx">${acts(s)}</div></div>`};
   $("list").innerHTML=Object.keys(byM).length?Object.entries(byM).map(([k,arr])=>{const[y,m]=k.split("-");return `<section aria-label="${y} 年 ${Number(m)} 月"><div class="mh"><h3>${MONL[m-1]} ${y}</h3><small>${arr.length} SHOWS</small></div>${view==="grid"?`<div class="gridv">${arr.map(one).join("")}</div>`:`<div class="thead" aria-hidden="true"><span>日期</span><span>藝人</span><span>場地</span><span>城市</span><span style="text-align:right">收藏・購票</span></div>${arr.map(one).join("")}`}</section>`}).join(""):`<div class="empty">沒有符合的場次。</div>`;
 }
 function setArtists(arr){
@@ -622,7 +791,13 @@ $("city").addEventListener("input",()=>{fillVenues();render()});
 ["genre","venue","q","onlyHit","onlyFav","region"].forEach(id=>$(id).addEventListener("input",render));
 $("months").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.dataset.step){const ms=[...$("months").querySelectorAll("[data-mon]")].map(x=>x.dataset.mon).filter(Boolean);const i=ms.indexOf(mon);mon=ms[Math.max(0,Math.min(ms.length-1,(i<0?-1:i)+Number(b.dataset.step)))]||"";}
-  else mon=b.dataset.mon;render()});
+  else mon=b.dataset.mon;render();showMonth()});
+/* keep the chosen month visible inside the swipe strip (horizontal only, never moves the page) */
+function showMonth(){const mb=$("months"),b=mb.querySelector("button.on[data-mon]")||mb.querySelector("button.on");if(!b||mb.scrollWidth<=mb.clientWidth)return;
+  const r=b.getBoundingClientRect(),R=mb.getBoundingClientRect();
+  const left=mb.scrollLeft+(r.left-R.left)-(mb.clientWidth-r.width)/2;
+  mb.scrollTo({left:Math.max(0,left),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+$("ftog").addEventListener("click",()=>{const f=$("filters"),open=!f.classList.contains("open");f.classList.toggle("open",open);$("ftog").setAttribute("aria-expanded",open)});
 function setView(v){view=v;save(VIEWK,v);document.querySelectorAll(".viewsw button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
 document.querySelectorAll(".viewsw button").forEach(b=>b.addEventListener("click",()=>{setView(b.dataset.v);render()}));
 setView(view);
@@ -631,6 +806,8 @@ document.addEventListener("click",e=>{
   const isF=b.hasAttribute("data-fav"),k=isF?b.dataset.fav:b.dataset.got,set=isF?fav:got;
   set.has(k)?set.delete(k):set.add(k);save(isF?FAVK:GOTK,[...set]);render();
 });
+/* touch: a finger on an artist photo brings its colour back for a moment */
+document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;const c=e.target.closest&&e.target.closest(".cov.ph");if(!c)return;c.classList.add("tint");clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove("tint"),1400)},{passive:true});
 fillVenues();
 {const m=(document.querySelector(".foot")||{}).textContent;const r=m&&m.match(/Claude 於 (\d{4})\/(\d{1,2})\/(\d{1,2})/);$("upd").textContent=r?`UPDATED ${r[1]}.${pad(r[2])}.${pad(r[3])}`:""}
 /* nav underline follows the section in view */
@@ -723,10 +900,14 @@ modeBtn.addEventListener("click",()=>setMode(document.documentElement.classList.
  }
  const start=()=>{if(on&&!raf){last=0;raf=requestAnimationFrame(frame)}};
  function setOn(v){on=v;box.classList.toggle("lit",v);if(!v&&raf){cancelAnimationFrame(raf);raf=0}start()}
- box.addEventListener("pointermove",e=>{const r=box.getBoundingClientRect(),w=box.offsetWidth,hh=box.offsetHeight,cx=r.left+r.width/2,cy=r.top+r.height/2;tx=(e.clientX-cx)/w*100+50;ty=(e.clientY-cy)/hh*100+50;if(to===0){x=tx;y=ty}to=1});
+ /* touch screens: no tracking, just the sweeping band; a tap sends one across now. Passive listener, so scrolling is never blocked. */
+ const mqT=window.matchMedia("(hover:none) and (prefers-reduced-motion:no-preference)");
+ box.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"&&on&&sweepT<0){nextSweep=0;start()}},{passive:true});
+ box.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const r=box.getBoundingClientRect(),w=box.offsetWidth,hh=box.offsetHeight,cx=r.left+r.width/2,cy=r.top+r.height/2;tx=(e.clientX-cx)/w*100+50;ty=(e.clientY-cy)/hh*100+50;if(to===0){x=tx;y=ty}to=1});
  box.addEventListener("pointerleave",()=>{to=0});
  if("IntersectionObserver" in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;start()}).observe(box);
- setOn(mq.matches);(mq.addEventListener?mq.addEventListener("change",e=>setOn(e.matches)):mq.addListener(e=>setOn(e.matches)));}
+ const upd=()=>setOn(mq.matches||mqT.matches);upd();
+ [mq,mqT].forEach(m=>m.addEventListener?m.addEventListener("change",upd):m.addListener(upd));}
 render();
 }
 </script>
