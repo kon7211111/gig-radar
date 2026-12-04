@@ -348,18 +348,27 @@ html.light .g-spot{background:radial-gradient(circle 150px at var(--x) var(--y),
   .cov.ph img{transition:filter .45s ease}
   /* My Radar: less air between the action buttons and the photo credit */
   #my-radar .acts{margin-top:2px}
-  #my-radar .credit{margin-top:-8px}
+  #my-radar .credit{margin-top:-12px;position:relative}
   /* GRID cards */
   .gridv{align-items:stretch}
-  .tc{position:relative;gap:2px;padding:10px 10px 0}
-  .tc .rd{font-size:24px}
-  .tc .rd small{display:inline;margin:0 0 0 6px;vertical-align:3px}
-  .tc .rd em{margin-top:2px}
-  .tc .ra{margin-top:4px}
-  .tc .rv small{display:block;margin-top:1px}
-  .tc .rx{margin-top:auto;padding-top:2px}
+  .tc{position:relative;gap:0;padding:8px 10px 0}
+  .tc .rd{font-size:22px;white-space:normal}
+  .tc .rd small{display:inline;margin:0 0 0 6px;vertical-align:2px}
+  .tc .rd em{display:inline;margin:0 0 0 6px}
+  .tc .ra{margin-top:4px;font-size:13px;line-height:1.25}
+  .tc .ra small{font-size:11px;line-height:1.35}
+  .tc .rv{font-size:12px;line-height:1.4;margin-top:3px}
+  .tc .rv small{display:inline-block;margin-left:6px;font-size:11px;white-space:nowrap}
+  .tc .rx{margin-top:auto;padding-top:0;margin-bottom:-2px}
   .tc .me{position:absolute;top:10px;right:10px;width:22px;height:22px;margin:0;padding:0;border:0;overflow:hidden;white-space:nowrap;text-indent:100%;color:transparent;background:var(--pink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4.8'/%3E%3Cpath d='M12 12l6.4-6.4'/%3E%3Ccircle cx='12' cy='12' r='1' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4.8'/%3E%3Cpath d='M12 12l6.4-6.4'/%3E%3Ccircle cx='12' cy='12' r='1' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat}
   .tc.hit .rd{padding-right:28px}
+  /* LIST: flatter rows, buttons beside venue/city */
+  .row{grid-template-columns:66px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0 8px;align-items:start}
+  .row .rd{grid-row:1/span 3;grid-column:1}
+  .row .ra{grid-column:2/4}
+  .row .rv{grid-column:2;grid-row:2;line-height:1.4}
+  .row .rc{grid-column:2;grid-row:3;line-height:1.4}
+  .row .rx{grid-column:3;grid-row:2/span 2;align-self:end;margin:0 -10px -4px 0}
 }
 @media(max-width:359px){
   .gridv{grid-template-columns:minmax(0,1fr)}
